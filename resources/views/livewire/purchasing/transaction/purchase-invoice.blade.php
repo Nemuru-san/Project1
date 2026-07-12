@@ -205,6 +205,20 @@
                                             @endif
 
                                             <li>
+                                                <a href="{{ route('purchases.transaction.purchase-invoice.print', $invoice->id) }}"
+                                                    target="_blank" @click="open = false"
+                                                    class="flex items-center gap-2 w-full py-2 px-4 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white cursor-pointer">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor"
+                                                        viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            stroke-width="2"
+                                                            d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z" />
+                                                    </svg>
+                                                    Print
+                                                </a>
+                                            </li>
+
+                                            <li>
                                                 <button wire:click="openDetail({{ $invoice->id }})"
                                                     @click="open = false"
                                                     class="flex items-center gap-2 w-full py-2 px-4 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white cursor-pointer">
@@ -406,9 +420,11 @@
                                     <label class="inline-flex items-center cursor-pointer">
                                         <span
                                             class="select-none text-base font-medium text-gray-600 dark:text-gray-400">No</span>
-                                        <input wire:model.live="tax" type="checkbox" class="sr-only peer">
-                                        <div
-                                            class="relative mx-3 w-9 h-5 bg-gray-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-primary-800 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:start-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-600">
+                                        <div class="relative mx-3">
+                                            <input type="checkbox" wire:model.live="tax" class="sr-only peer">
+                                            <div
+                                                class="w-9 h-5 bg-red-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 dark:peer-focus:ring-red-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-red-500 after:content-[''] after:absolute after:top-0.5 after:start-0.5 after:bg-red-500 after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-600">
+                                            </div>
                                         </div>
                                         <span
                                             class="select-none text-base font-medium text-gray-600 dark:text-gray-400">Yes</span>
@@ -509,15 +525,32 @@
                                                 <td class="border border-gray-300 dark:border-zinc-600 px-4 py-3">
                                                     {{ number_format($row['qty'] ?? 0, 0, ',', '.') }}
                                                 </td>
+                                                {{-- PRICE --}}
                                                 <td class="border border-gray-300 dark:border-zinc-600 px-4 py-3">
-                                                    <input type="number" min="0" step="1"
-                                                        wire:model.live.debounce.300ms="itemRows.{{ $realIndex }}.price"
-                                                        class="bg-gray-50 border border-gray-300 text-gray-900 text-xs rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-32 p-2 dark:bg-zinc-800 dark:border-gray-600 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500">
+                                                    <input type="text" inputmode="numeric" autocomplete="off"
+                                                        x-data="{
+                                                            display: '{{ number_format($row['price'] ?? 0, 0, ',', '.') }}'
+                                                        }" x-model="display"
+                                                        @input="
+                                                            let raw = display.replace(/\./g, '').replace(/\D/g, '');
+                                                            display = raw === '' ? '' : Number(raw).toLocaleString('id-ID');
+                                                            $wire.set('itemRows.{{ $row['_index'] }}.price', raw === '' ? 0 : Number(raw));
+                                                        "
+                                                        class="bg-gray-50 border border-gray-300 text-gray-900 text-xs rounded-lg block w-32 p-2 dark:bg-zinc-800 dark:border-gray-600 dark:text-white">
                                                 </td>
+
+                                                {{-- DISCOUNT --}}
                                                 <td class="border border-gray-300 dark:border-zinc-600 px-4 py-3">
-                                                    <input type="number" min="0" step="1"
-                                                        wire:model.live.debounce.300ms="itemRows.{{ $realIndex }}.discount"
-                                                        class="bg-gray-50 border border-gray-300 text-gray-900 text-xs rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-32 p-2 dark:bg-zinc-800 dark:border-gray-600 dark:text-white dark:focus:ring-primary-500 dark:focus:border-primary-500">
+                                                    <input type="text" inputmode="numeric" autocomplete="off"
+                                                        x-data="{
+                                                            display: '{{ number_format($row['discount'] ?? 0, 0, ',', '.') }}'
+                                                        }" x-model="display"
+                                                        @input="
+                                                            let raw = display.replace(/\./g, '').replace(/\D/g, '');
+                                                            display = raw === '' ? '' : Number(raw).toLocaleString('id-ID');
+                                                            $wire.set('itemRows.{{ $row['_index'] }}.discount', raw === '' ? 0 : Number(raw));
+                                                        "
+                                                        class="bg-gray-50 border border-gray-300 text-gray-900 text-xs rounded-lg block w-32 p-2 dark:bg-zinc-800 dark:border-gray-600 dark:text-white">
                                                 </td>
                                                 <td
                                                     class="border border-gray-300 dark:border-zinc-600 px-4 py-3 text-right text-gray-900 dark:text-white">
@@ -614,7 +647,7 @@
                                 <div>
                                     <label for="ppn"
                                         class="block mb-4 text-base font-medium text-gray-900 dark:text-white">PPN
-                                        (10%)</label>
+                                        (11%)</label>
                                     <input type="text" id="ppn"
                                         value="Rp {{ number_format($tax_amount, 0, ',', '.') }}" disabled
                                         class="bg-gray-100 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-primary-600 focus:border-primary-600 block w-full p-2.5 dark:bg-zinc-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-gray-400 cursor-not-allowed">

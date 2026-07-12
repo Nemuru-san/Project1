@@ -33,6 +33,8 @@
                 <option value="Approved">Approved</option>
                 <option value="Partially Received">Partially Received</option>
                 <option value="Received">Received</option>
+                <option value="Partial Paid">Partial Paid</option>
+                <option value="Paid">Paid</option>
             </select>
             {{-- Per Page --}}
             <select wire:model.live="perPage"
@@ -139,6 +141,16 @@
                                     class="text-sm font-normal px-2.5 py-0.5 rounded bg-yellow-100 text-yellow-700 dark:bg-yellow-600 dark:text-white">
                                     Partially Received
                                 </span>
+                            @elseif ($po->status === 'Partial Paid')
+                                <span
+                                    class="text-sm font-normal px-2.5 py-0.5 rounded bg-yellow-100 text-orange-500 dark:bg-orange-500 dark:text-white">
+                                    Partially Paid
+                                </span>
+                            @elseif ($po->status === 'Paid')
+                                <span
+                                    class="text-sm font-normal px-2.5 py-0.5 rounded bg-yellow-100 text-green-700 dark:bg-green-600 dark:text-white">
+                                    Paid
+                                </span>
                             @endif
                         </td>
                         <td class="px-4 py-4">
@@ -190,6 +202,20 @@
                                                     </button>
                                                 </li>
                                             @endif
+
+                                            <li>
+                                                <a href="{{ route('purchases.transaction.purchase-order.print', $po->id) }}"
+                                                    target="_blank" @click="open = false"
+                                                    class="flex items-center gap-2 w-full py-2 px-4 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white cursor-pointer">
+                                                    <svg class="w-5 h-5" fill="none" stroke="currentColor"
+                                                        viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            stroke-width="2"
+                                                            d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z" />
+                                                    </svg>
+                                                    Print
+                                                </a>
+                                            </li>
 
                                             <li>
                                                 <button wire:click="openDetail({{ $po->id }})"
@@ -382,7 +408,18 @@
                                 </thead>
                                 <tbody>
                                     @forelse ($items as $i => $item)
-                                        <tr class="hover:bg-gray-100 dark:hover:bg-zinc-800 text-sm">
+                                        <tr x-data="{
+                                            item: @js($item),
+                                            syncTimer: null,
+                                            syncToWire() {
+                                                $wire.set('items.{{ $i }}', this.item);
+                                            },
+                                            scheduleSync() {
+                                                clearTimeout(this.syncTimer);
+                                                this.syncTimer = setTimeout(() => this.syncToWire(), 300);
+                                            }
+                                        }"
+                                            class="hover:bg-gray-100 dark:hover:bg-zinc-800 text-sm">
                                             <td
                                                 class="border border-gray-300 dark:border-zinc-600 px-4 py-3 text-center">
                                                 <button type="button" wire:click="removeItem({{ $i }})"
@@ -405,32 +442,64 @@
                                                 {{ $item['category'] }}</td>
                                             <td class="border border-gray-300 dark:border-zinc-600 px-4 py-3">
                                                 <select wire:model.live="items.{{ $i }}.price_id"
-                                                    class="bg-gray-50 border border-gray-300 text-gray-900 text-xs rounded-lg block w-36 p-2 dark:bg-zinc-800 dark:border-gray-600 dark:text-white">
+                                                    class="bg-gray-50 border @error('items.' . $i . '.price_id') border-red-500 @else border-gray-300 @enderror text-gray-900 text-xs rounded-lg block w-36 p-2 dark:bg-zinc-800 dark:border-gray-600 dark:text-white">
                                                     @foreach ($item['prices'] as $p)
                                                         <option value="{{ $p['id'] }}">{{ $p['unit_name'] }}
                                                         </option>
                                                     @endforeach
                                                 </select>
+                                                @error('items.' . $i . '.price_id')
+                                                    <span
+                                                        class="text-red-500 text-xs mt-1 block">{{ $message }}</span>
+                                                @enderror
                                             </td>
+                                            {{-- QTY --}}
                                             <td class="border border-gray-300 dark:border-zinc-600 px-4 py-3">
-                                                <input type="number" min="1"
-                                                    wire:model.live.debounce.200ms="items.{{ $i }}.qty"
+                                                <input type="text" inputmode="numeric" autocomplete="off"
+                                                    placeholder="Qty" x-model="item.qty_display"
+                                                    @input="
+                                                         let raw = item.qty_display.replace(/\./g, '').replace(/\D/g, '');
+                                                         item.qty = raw === '' ? null : Number(raw);
+                                                         item.qty_display = raw === '' ? '' : Number(raw).toLocaleString('id-ID');
+                                                         scheduleSync();
+                                                     "
+                                                    @blur="syncToWire()"
                                                     class="bg-gray-50 border border-gray-300 text-gray-900 text-xs rounded-lg block w-24 p-2 dark:bg-zinc-800 dark:border-gray-600 dark:text-white">
                                             </td>
+
+                                            {{-- PRICE --}}
                                             <td class="border border-gray-300 dark:border-zinc-600 px-4 py-3">
-                                                <input type="number" min="1"
-                                                    wire:model.live.debounce.200ms="items.{{ $i }}.price"
-                                                    placeholder="Isi harga"
+                                                <input type="text" inputmode="numeric" autocomplete="off"
+                                                    placeholder="Isi harga" x-model="item.price_display"
+                                                    @input="
+                                                         let raw = item.price_display.replace(/\./g, '').replace(/\D/g, '');
+                                                         item.price = raw === '' ? null : Number(raw);
+                                                         item.price_display = raw === '' ? '' : Number(raw).toLocaleString('id-ID');
+                                                         scheduleSync();
+                                                     "
+                                                    @blur="syncToWire()"
                                                     class="bg-gray-50 border border-gray-300 text-gray-900 text-xs rounded-lg block w-28 p-2 dark:bg-zinc-800 dark:border-gray-600 dark:text-white">
                                             </td>
+
+                                            {{-- DISC --}}
                                             <td class="border border-gray-300 dark:border-zinc-600 px-4 py-3">
-                                                <input type="number" min="0"
-                                                    wire:model.live.debounce.200ms="items.{{ $i }}.disc"
+                                                <input type="text" inputmode="numeric" autocomplete="off"
+                                                    placeholder="Disc" x-model="item.disc_display"
+                                                    @input="
+                                                         let raw = item.disc_display.replace(/\./g, '').replace(/\D/g, '');
+                                                         item.disc = raw === '' ? null : Number(raw);
+                                                         item.disc_display = raw === '' ? '' : Number(raw).toLocaleString('id-ID');
+                                                         scheduleSync();
+                                                     "
+                                                    @blur="syncToWire()"
                                                     class="bg-gray-50 border border-gray-300 text-gray-900 text-xs rounded-lg block w-28 p-2 dark:bg-zinc-800 dark:border-gray-600 dark:text-white">
                                             </td>
                                             <td
                                                 class="border border-gray-300 dark:border-zinc-600 px-4 py-3 font-medium">
-                                                Rp {{ number_format($item['subtotal'], 0, ',', '.') }}
+                                                Rp
+                                                <span
+                                                    x-text="Number(Math.max((Number(item.qty ?? 0) * Number(item.price ?? 0)) - Number(item.disc ?? 0), 0)).toLocaleString('id-ID')">
+                                                </span>
                                             </td>
                                         </tr>
                                     @empty
@@ -496,7 +565,8 @@
                                     <p class="text-sm text-gray-500 dark:text-gray-400">Cari produk dan pilih dari
                                         daftar.</p>
                                 </div>
-                                <button type="button" @click="showAddProductModal = false"
+                                <button type="button"
+                                    @click="$wire.resetAddProductModal(); showAddProductModal = false;"
                                     class="cursor-pointer text-gray-400 hover:text-white">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -597,7 +667,8 @@
                                 </div>
 
                                 <div class="flex justify-end gap-2 pt-4 border-t border-gray-200 dark:border-zinc-700">
-                                    <button type="button" @click="showAddProductModal = false"
+                                    <button type="button"
+                                        @click="$wire.resetAddProductModal();showAddProductModal = false;"
                                         class="px-4 py-2 text-sm rounded-lg border border-gray-300 dark:border-zinc-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700">
                                         Batal
                                     </button>
@@ -694,9 +765,8 @@
                                             'Draft' => 'bg-zinc-600 text-white',
                                             'Approved' => 'bg-blue-700 text-white',
                                             'Received' => 'bg-green-700 text-white',
-                                            'Tagihan' => 'bg-yellow-600 text-white',
-                                            'Bayar Full' => 'bg-emerald-700 text-white',
-                                            'Bayar Setengah' => 'bg-orange-600 text-white',
+                                            'Paid' => 'bg-emerald-700 text-white',
+                                            'Partial Paid' => 'bg-orange-600 text-white',
                                             default => 'bg-zinc-600 text-white',
                                         };
                                     @endphp
@@ -727,6 +797,7 @@
                                     <th class="px-4 py-3 w-8">No</th>
                                     <th class="px-4 py-3">Produk</th>
                                     <th class="px-4 py-3 text-right">Qty</th>
+                                    <th class="px-4 py-3 text-right">Unit</th>
                                     <th class="px-4 py-3 text-right">Diskon</th>
                                     <th class="px-4 py-3 text-right">Total Harga</th>
                                 </tr>
@@ -742,6 +813,8 @@
                                         </td>
                                         <td class="px-4 py-3 text-right text-gray-800 dark:text-white">
                                             {{ $item->qty }}</td>
+                                        <td class="px-4 py-3 text-right text-gray-800 dark:text-white">
+                                            {{ $item->unit->code }}</td>
                                         <td class="px-4 py-3 text-right text-gray-800 dark:text-white">
                                             Rp {{ number_format($item->disc, 0, ',', '.') }}
                                         </td>
@@ -760,23 +833,38 @@
                     </div>
 
                     <div class="flex justify-end">
+                        @php
+                            $selectedGross = $selectedPO->items->sum(
+                                fn($item) => (int) $item->qty * (int) $item->price,
+                            );
+                            $selectedDisc = $selectedPO->items->sum('disc');
+                            $selectedAfterDisc = max(0, $selectedGross - $selectedDisc);
+                            $selectedPpn = $selectedPO->tax ? (int) round($selectedAfterDisc * 0.11) : 0;
+                            $selectedNett = $selectedAfterDisc + $selectedPpn;
+                        @endphp
                         <div class="space-y-2 text-sm w-full max-w-xs">
                             <div class="flex justify-between text-gray-500 dark:text-gray-400">
                                 <span>Gross</span>
-                                <span>Rp {{ number_format($selectedPO->gross, 0, ',', '.') }}</span>
+                                <span>Rp {{ number_format($selectedGross, 0, ',', '.') }}</span>
                             </div>
+
                             <div class="flex justify-between text-gray-500 dark:text-gray-400">
-                                <span>Total Harga</span>
-                                <span>Rp {{ number_format($selectedPO->total_price, 0, ',', '.') }}</span>
+                                <span>Total Diskon</span>
+                                <span>Rp {{ number_format($selectedDisc, 0, ',', '.') }}</span>
                             </div>
+
+                            <div class="flex justify-between text-gray-500 dark:text-gray-400">
+                                <span>PPN {{ $selectedPO->tax ? '(11%)' : '' }}</span>
+                                <span>Rp {{ number_format($selectedPpn, 0, ',', '.') }}</span>
+                            </div>
+
                             <div
                                 class="flex justify-between font-bold text-base text-gray-800 dark:text-white border-t dark:border-zinc-700 pt-2">
                                 <span>Nett</span>
-                                <span>Rp {{ number_format($selectedPO->nett, 0, ',', '.') }}</span>
+                                <span>Rp {{ number_format($selectedNett, 0, ',', '.') }}</span>
                             </div>
                         </div>
                     </div>
-
                     @if (in_array($selectedPO->status, ['Draft', 'Approved']))
                         <div class="border-t dark:border-zinc-700 pt-5">
                             <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">Ubah Status</h4>

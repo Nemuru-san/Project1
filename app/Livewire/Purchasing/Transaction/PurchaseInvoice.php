@@ -194,6 +194,7 @@ class PurchaseInvoice extends Component
     {
         if (!$value) {
             $this->supplier_id = null;
+            $this->tax = false;
             $this->itemRows = [];
             $this->recalculateTotals();
             return;
@@ -283,6 +284,7 @@ class PurchaseInvoice extends Component
             ->findOrFail($purchaseOrderId);
 
         $this->supplier_id = $po->supplier_id;
+        $this->tax = (bool) $po->tax;
 
         $this->itemRows = $po->items->map(function ($item) use ($po) {
             $qty = (int) $item->qty;
@@ -471,6 +473,8 @@ class PurchaseInvoice extends Component
                     'status' => ModelsPurchaseInvoice::STATUS_POSTED,
                 ]);
 
+                $this->updatePurchaseOrderPaymentStatus($invoice);
+
                 $this->createPurchaseInvoiceJournal($invoice);
             });
 
@@ -493,6 +497,32 @@ class PurchaseInvoice extends Component
 
             $this->dispatch('toast', message: $e->getMessage(), type: 'error');
         }
+    }
+
+    private function updatePurchaseOrderPaymentStatus(ModelsPurchaseInvoice $invoice): void
+    {
+        $invoice->refresh();
+
+        $purchaseOrder = $invoice->purchaseOrder;
+
+        if (!$purchaseOrder) {
+            return;
+        }
+
+        $paidAmount = (int) $invoice->paid_amount;
+        $grandTotal = (int) $invoice->grand_total;
+
+        if ($paidAmount <= 0) {
+            $paymentStatus = ModelsPurchaseInvoice::PAYMENT_UNPAID;
+        } elseif ($paidAmount < $grandTotal) {
+            $paymentStatus = ModelsPurchaseInvoice::PAYMENT_PARTIAL_PAID;
+        } else {
+            $paymentStatus = ModelsPurchaseInvoice::PAYMENT_PAID;
+        }
+
+        $purchaseOrder->update([
+            'payment_status' => $paymentStatus,
+        ]);
     }
 
     private function createPurchaseInvoiceJournal(ModelsPurchaseInvoice $invoice): void
@@ -705,6 +735,11 @@ class PurchaseInvoice extends Component
         $lastPage = max(1, (int) ceil(count($this->itemRows) / $this->itemPerPage));
 
         $this->itemPage = max(1, min($page, $lastPage));
+    }
+
+    public function print(int $id)
+    {
+        return redirect()->route('purchases.transaction.purchase-invoice.print', $id);
     }
 
     public function render()

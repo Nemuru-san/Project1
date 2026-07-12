@@ -50,11 +50,11 @@
                     <flux:sidebar.item href="#" wire:navigate>Purchase Return Invoice</flux:sidebar.item>
                 </flux:sidebar.group>
 
-                <flux:sidebar.group href="#" expandable heading="Report" class="grid"
+                {{-- <flux:sidebar.group href="#" expandable heading="Report" class="grid"
                     :expanded="request()->routeIs('purchases.report.*')">
                     <flux:sidebar.item href="#">PO Outstanding</flux:sidebar.item>
                     <flux:sidebar.item href="#">Invoice Outstanding</flux:sidebar.item>
-                </flux:sidebar.group>
+                </flux:sidebar.group> --}}
             </flux:sidebar.group>
 
             {{-- inventory --}}
@@ -75,22 +75,25 @@
 
                 <flux:sidebar.group href="#" expandable heading="Inventory Transaction" class="grid"
                     :expanded="request()->routeIs('inventory.transaction.*')">
-                    <flux:sidebar.item href="{{ route('inventory.transaction.transfer-stock') }}" wire:navigate>Transfer Stock</flux:sidebar.item>
-                    <flux:sidebar.item href="{{ route('inventory.transaction.adjustment-in') }}" wire:navigate>Adjustment In</flux:sidebar.item>
-                    <flux:sidebar.item href="{{ route('inventory.transaction.adjustment-out') }}" wire:navigate>Adjustment Out</flux:sidebar.item>
+                    <flux:sidebar.item href="{{ route('inventory.transaction.transfer-stock') }}" wire:navigate>
+                        Transfer Stock</flux:sidebar.item>
+                    <flux:sidebar.item href="{{ route('inventory.transaction.adjustment-in') }}" wire:navigate>
+                        Adjustment In</flux:sidebar.item>
+                    <flux:sidebar.item href="{{ route('inventory.transaction.adjustment-out') }}" wire:navigate>
+                        Adjustment Out</flux:sidebar.item>
                 </flux:sidebar.group>
 
                 <flux:sidebar.group href="#" expandable heading="Report" class="grid"
                     :expanded="request()->routeIs('inventory.report.*')">
                     <flux:sidebar.item href="{{ route('inventory.report.stock-balance') }}" wire:navigate>Stock Balance
                     </flux:sidebar.item>
-                    <flux:sidebar.item href="#" wire:navigate>Stock Card</flux:sidebar.item>
-                    <flux:sidebar.item href="#" wire:navigate>Stock Movement</flux:sidebar.item>
+                    {{-- <flux:sidebar.item href="#" wire:navigate>Stock Card</flux:sidebar.item>
+                    <flux:sidebar.item href="#" wire:navigate>Stock Movement</flux:sidebar.item> --}}
                 </flux:sidebar.group>
             </flux:sidebar.group>
 
             {{-- sales --}}
-            <flux:sidebar.group icon="presentation-chart-line" href="#" expandable heading="Sales" class="grid"
+            {{-- <flux:sidebar.group icon="presentation-chart-line" href="#" expandable heading="Sales" class="grid"
                 :expanded="request()->routeIs('sales.*')">
                 <flux:sidebar.group href="#" expandable heading="Master" class="grid"
                     :expanded="request()->routeIs('sales.master.*')">
@@ -110,7 +113,7 @@
                     <flux:sidebar.item href="#" wire:navigate>PO Outstanding</flux:sidebar.item>
                     <flux:sidebar.item href="#" wire:navigate>Invoice Outstanding</flux:sidebar.item>
                 </flux:sidebar.group>
-            </flux:sidebar.group>
+            </flux:sidebar.group> --}}
 
             {{-- finance --}}
             <flux:sidebar.group icon="presentation-chart-line" href="#" expandable heading="Finance"
