@@ -115,6 +115,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return view('pages.inventory.inventoryTransaction.adjustmentOut');
     })->name('inventory.transaction.adjustment-out');
 
+
+    // Sales 
+    Route::get('sales/master/customer', function () {
+        return view('pages.sales.salesMaster.customer');
+    })->name('sales.master.customer');
+
     // Finance
     Route::get('finance/master/accounts', function () {
         return view('pages.finance.master.chartOfAccount');
