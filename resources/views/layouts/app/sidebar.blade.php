@@ -98,7 +98,7 @@
                 class="grid" :expanded="request()->routeIs('sales.*')">
                 <flux:sidebar.group href="#" expandable heading="Master" class="grid"
                     :expanded="request()->routeIs('sales.master.*')">
-                    <flux:sidebar.item href="{{ route('sales.master.customer') }}" wire:navigate>Customer
+                    <flux:sidebar.item href="{{ route('sales.master.customer') }}" wire:navigate>Pelanggan
                     </flux:sidebar.item>
                     <flux:sidebar.item href="#" wire:navigate>Sales Person</flux:sidebar.item>
                 </flux:sidebar.group>
