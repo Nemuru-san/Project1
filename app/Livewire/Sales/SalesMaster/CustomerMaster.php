@@ -30,6 +30,8 @@ class CustomerMaster extends Component
 
     public bool $showDeleteModal = false;
 
+    public bool $showDetailModal = false;
+
     public ?int $deleteTargetId = null;
 
     public ?int $editingId = null;
@@ -53,6 +55,8 @@ class CustomerMaster extends Component
 
     /** @var array<int, array<string, mixed>> */
     public array $addresses = [];
+
+    public ?array $detailCustomer = null;
 
     public function mount(): void
     {
@@ -80,7 +84,7 @@ class CustomerMaster extends Component
 
             'addresses' => ['required', 'array', 'min:1'],
             'addresses.*.id' => ['nullable', 'integer'],
-            'addresses.*.label' => ['required', 'string', 'max:255'],
+            'addresses.*.label' => ['nullable', 'string', 'max:255'],
             'addresses.*.address_type' => ['required', Rule::in(['billing', 'shipping', 'both'])],
             'addresses.*.address' => ['required', 'string', 'max:1000'],
             'addresses.*.province' => ['nullable', 'string', 'max:255'],
@@ -101,7 +105,6 @@ class CustomerMaster extends Component
         'pics.*.email.email' => 'Format email PIC tidak valid.',
         'addresses.required' => 'Minimal satu alamat wajib diisi.',
         'addresses.min' => 'Minimal satu alamat wajib diisi.',
-        'addresses.*.label.required' => 'Label alamat wajib diisi.',
         'addresses.*.address_type.required' => 'Tipe alamat wajib dipilih.',
         'addresses.*.address.required' => 'Alamat lengkap wajib diisi.',
         'addresses.*.country.required' => 'Negara wajib diisi.',
@@ -278,6 +281,47 @@ class CustomerMaster extends Component
         Customer::findOrFail($id);
         $this->deleteTargetId = $id;
         $this->showDeleteModal = true;
+    }
+
+    public function openDetail(int $id): void
+    {
+        $customer = Customer::withTrashed()
+            ->with(['pics', 'addresses'])
+            ->findOrFail($id);
+
+        $this->detailCustomer = [
+            'code' => $customer->code,
+            'name' => $customer->name,
+            'phone' => $customer->phone,
+            'email' => $customer->email,
+            'tax_number' => $customer->tax_number,
+            'notes' => $customer->notes,
+            'is_active' => $customer->is_active,
+            'is_trashed' => $customer->trashed(),
+            'created_at' => $customer->created_at?->format('d M Y H:i'),
+            'pics' => $customer->pics->map(fn (CustomerPic $pic) => [
+                'name' => $pic->name,
+                'position' => $pic->position,
+                'phone' => $pic->phone,
+                'email' => $pic->email,
+                'notes' => $pic->notes,
+                'is_primary' => $pic->is_primary,
+            ])->values()->all(),
+            'addresses' => $customer->addresses->map(fn (CustomerAddress $address) => [
+                'code' => $address->code,
+                'label' => $address->label,
+                'address_type' => $address->address_type,
+                'address' => $address->address,
+                'province' => $address->province,
+                'city' => $address->city,
+                'district' => $address->district,
+                'postal_code' => $address->postal_code,
+                'country' => $address->country,
+                'is_primary' => $address->is_primary,
+            ])->values()->all(),
+        ];
+
+        $this->showDetailModal = true;
     }
 
     public function delete(): void

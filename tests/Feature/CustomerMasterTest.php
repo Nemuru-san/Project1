@@ -78,7 +78,8 @@ it('opens the create customer modal from the add customer action', function () {
         ->assertSet('showModal', true)
         ->assertSee('Tambah Customer')
         ->assertSeeHtml('data-testid="customer-modal-scroll-container"')
-        ->assertSeeHtml('h-[90vh]')
+        ->assertSeeHtml('h-[80vh]')
+        ->assertSeeHtml('items-start')
         ->assertSeeHtml('overflow-y-auto');
 });
 
@@ -154,11 +155,11 @@ it('updates nested rows and soft deletes rows removed from the form', function (
         ->and($removedAddress->fresh()->trashed())->toBeTrue();
 });
 
-it('ignores manually submitted customer and address codes', function () {
+it('ignores manually submitted codes and allows an empty address label', function () {
     $this->actingAs(User::factory()->create());
     $form = validCustomerForm([
         'addresses' => [
-            ['code' => 'SAME'],
+            ['code' => 'SAME', 'label' => ''],
             ['code' => 'same'],
         ],
     ]);
@@ -174,7 +175,8 @@ it('ignores manually submitted customer and address codes', function () {
     $customer = Customer::with('addresses')->sole();
 
     expect($customer->code)->toBe('CUST-00001')
-        ->and($customer->addresses->pluck('code')->sort()->values()->all())->toBe(['ADDR-001', 'ADDR-002']);
+        ->and($customer->addresses->pluck('code')->sort()->values()->all())->toBe(['ADDR-001', 'ADDR-002'])
+        ->and($customer->addresses->pluck('label'))->toContain('');
 });
 
 it('automatically assigns a primary pic and address when none is selected', function () {
@@ -211,6 +213,33 @@ it('soft deletes and restores a customer', function () {
         ->call('restore', $customer->id);
 
     expect($customer->fresh()->trashed())->toBeFalse();
+});
+
+it('shows customer detail from the action menu', function () {
+    $user = User::factory()->create();
+    $customer = Customer::factory()->for($user, 'creator')->create([
+        'name' => 'PT Detail Customer',
+    ]);
+    CustomerPic::factory()->for($customer)->create([
+        'name' => 'PIC Detail',
+        'is_primary' => true,
+    ]);
+    CustomerAddress::factory()->for($customer)->create([
+        'label' => 'Gudang Detail',
+        'address' => 'Jl. Detail No. 1',
+        'is_primary' => true,
+    ]);
+    $this->actingAs($user);
+
+    Livewire::test(CustomerMaster::class)
+        ->assertSeeHtml('wire:click="openDetail('.$customer->id.')"')
+        ->call('openDetail', $customer->id)
+        ->assertSet('showDetailModal', true)
+        ->assertSet('detailCustomer.name', 'PT Detail Customer')
+        ->assertSee('Detail Customer')
+        ->assertSee('PIC Detail')
+        ->assertSee('Gudang Detail')
+        ->assertSee('Jl. Detail No. 1');
 });
 
 it('keeps only the customer master route', function () {
