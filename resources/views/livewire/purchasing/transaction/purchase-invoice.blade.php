@@ -293,8 +293,7 @@
 
     {{-- SHOW MODAL --}}
     @if ($showModal)
-        <div class="fixed inset-0 z-40 flex items-start justify-center overflow-hidden bg-black/50 backdrop-blur-sm">
-            <div class="fixed inset-0 z-40 flex items-start justify-center overflow-hidden bg-black/50 backdrop-blur-sm p-4">
+        <div class="fixed inset-0 z-40 flex items-start justify-center overflow-hidden bg-black/50 backdrop-blur-sm p-4">
                 <div class="bg-white dark:bg-zinc-800 rounded-2xl shadow-xl w-full max-w-full mx-auto h-[80vh] max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden"
                     @click.outside="$wire.showModal = false">
                     <div
@@ -681,7 +680,6 @@
                         </button>
                     </div>
                 </div>
-            </div>
         </div>
     @endif
 
