@@ -77,7 +77,9 @@ it('opens the create customer modal from the add customer action', function () {
         ->call('openCreate')
         ->assertSet('showModal', true)
         ->assertSee('Tambah Customer')
-        ->assertSeeHtml('data-testid="customer-modal-scroll-container"');
+        ->assertSeeHtml('data-testid="customer-modal-scroll-container"')
+        ->assertSeeHtml('grid-template-rows: auto minmax(0, 1fr) auto')
+        ->assertSeeHtml('overflow-y: auto');
 });
 
 it('creates a customer with multiple pics and addresses in one form', function () {

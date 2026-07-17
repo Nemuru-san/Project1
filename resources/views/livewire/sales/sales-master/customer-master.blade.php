@@ -108,8 +108,10 @@
     <div class="mt-4">{{ $customers->links() }}</div>
 
     @if ($showModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-            <div class="flex h-[calc(100dvh-2rem)] min-h-0 w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-900">
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+            style="position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; overflow: hidden;">
+            <div class="w-full max-w-7xl overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-900"
+                style="width: 100%; height: calc(100vh - 2rem); height: calc(100dvh - 2rem); min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;">
                 <div class="flex shrink-0 items-center justify-between border-b border-gray-200 bg-gray-50 px-6 py-4 dark:border-zinc-700 dark:bg-zinc-800">
                     <div>
                         <h3 class="text-lg font-semibold dark:text-white">{{ $editingId ? 'Edit Customer' : 'Tambah Customer' }}</h3>
@@ -122,9 +124,9 @@
                     </button>
                 </div>
 
-                <div class="min-h-0 flex-1 touch-pan-y space-y-6 overflow-y-scroll overscroll-contain px-6 py-5 [scrollbar-gutter:stable]"
+                <div class="touch-pan-y space-y-6 px-6 py-5"
                     data-testid="customer-modal-scroll-container"
-                    style="-webkit-overflow-scrolling: touch;">
+                    style="min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; -webkit-overflow-scrolling: touch; touch-action: pan-y;">
                     <section class="rounded-xl border border-gray-200 p-4 dark:border-zinc-700">
                         <h4 class="mb-4 font-semibold text-gray-900 dark:text-white">Data Customer</h4>
                         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
