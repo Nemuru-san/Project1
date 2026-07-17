@@ -23,7 +23,7 @@
                 <input wire:model.live.debounce.300ms="search" type="search" placeholder="Cari kode, penerima, referensi..."
                     class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm sm:w-72 dark:border-zinc-600 dark:bg-zinc-800 dark:text-white">
                 <button type="button" wire:click="openCreate"
-                    class="cursor-pointer rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                    class="cursor-pointer rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700">
                     + Tambah Pengeluaran
                 </button>
             </div>

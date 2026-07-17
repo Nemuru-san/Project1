@@ -7,9 +7,7 @@
         <span x-text="toastMsg"></span>
     </div>
 
-    <div class="my-4 flex flex-col items-center justify-between gap-3 md:flex-row dark:bg-zinc-900">
-        <p class="text-base font-semibold dark:text-white">Data Pelanggan</p>
-
+    <div class="my-4 flex flex-col items-center gap-3 md:flex-row dark:bg-zinc-900">
         <div class="flex w-full flex-col items-center gap-3 sm:flex-row md:w-auto">
             <div class="relative w-full sm:w-72">
                 <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
@@ -176,7 +174,7 @@
                     </button>
                 </div>
 
-                <div class="min-h-0 flex-1 touch-pan-y space-y-6 overflow-y-auto px-8 py-6"
+                <div class="min-h-0 flex-1 touch-pan-y space-y-5 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6"
                     data-testid="customer-modal-scroll-container"
                     style="overscroll-behavior: contain; scrollbar-gutter: stable; -webkit-overflow-scrolling: touch; touch-action: pan-y;">
                     <section class="rounded-xl border border-gray-200 p-4 dark:border-zinc-700">
@@ -197,22 +195,12 @@
                                 <input wire:model="phone" type="text" class="w-full rounded-lg border p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white">
                                 @error('phone') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                             </div>
-                            <div>
-                                <label class="mb-1 block text-sm font-medium dark:text-white">Email</label>
-                                <input wire:model="email" type="email" class="w-full rounded-lg border p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white">
-                                @error('email') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                            </div>
-                            <div>
-                                <label class="mb-1 block text-sm font-medium dark:text-white">NPWP</label>
-                                <input wire:model="tax_number" type="text" class="w-full rounded-lg border p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white">
-                                @error('tax_number') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                            </div>
-                            <div class="md:col-span-2 lg:col-span-3">
+                            <div class="md:col-span-2 lg:col-span-2">
                                 <label class="mb-1 block text-sm font-medium dark:text-white">Catatan</label>
                                 <textarea wire:model="notes" rows="2" class="w-full rounded-lg border p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white"></textarea>
                                 @error('notes') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                             </div>
-                            <label class="flex cursor-pointer items-center gap-2 text-sm dark:text-gray-300">
+                            <label class="flex cursor-pointer items-center gap-2 text-sm md:col-span-2 lg:col-span-3 dark:text-gray-300">
                                 <input wire:model="is_active" type="checkbox" class="h-4 w-4 rounded text-blue-600">
                                 Pelanggan aktif
                             </label>
@@ -220,12 +208,12 @@
                     </section>
 
                     <section class="rounded-xl border border-gray-200 p-4 dark:border-zinc-700">
-                        <div class="mb-4 flex items-center justify-between">
+                        <div class="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <h4 class="font-semibold text-gray-900 dark:text-white">Kontak Pelanggan</h4>
                                 <p class="text-sm text-gray-500">Tambahkan satu atau lebih orang yang dapat dihubungi.</p>
                             </div>
-                            <button type="button" wire:click="addPic" class="cursor-pointer rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">+ Tambah Kontak</button>
+                            <button type="button" wire:click="addPic" class="w-full cursor-pointer rounded-lg bg-blue-600 px-4 py-2.5 text-sm text-white hover:bg-blue-700 sm:w-auto">+ Tambah Kontak</button>
                         </div>
                         @error('pics') <p class="mb-3 text-xs text-red-500">{{ $message }}</p> @enderror
 
@@ -240,7 +228,7 @@
                                         <button type="button" wire:click="removePic({{ $index }})" @disabled(count($pics) === 1)
                                             class="cursor-pointer text-sm text-red-600 hover:underline disabled:cursor-not-allowed disabled:opacity-40">Hapus Kontak</button>
                                     </div>
-                                    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+                                    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                                         <div>
                                             <label class="mb-1 block text-xs dark:text-gray-300">Nama <span class="text-red-500">*</span></label>
                                             <input wire:model="pics.{{ $index }}.name" type="text" class="w-full rounded-lg border p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white">
@@ -256,11 +244,6 @@
                                             <input wire:model="pics.{{ $index }}.phone" type="text" class="w-full rounded-lg border p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white">
                                             @error("pics.$index.phone") <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                                         </div>
-                                        <div>
-                                            <label class="mb-1 block text-xs dark:text-gray-300">Email</label>
-                                            <input wire:model="pics.{{ $index }}.email" type="email" class="w-full rounded-lg border p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white">
-                                            @error("pics.$index.email") <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                                        </div>
                                     </div>
                                 </div>
                             @endforeach
@@ -268,12 +251,12 @@
                     </section>
 
                     <section class="rounded-xl border border-gray-200 p-4 dark:border-zinc-700">
-                        <div class="mb-4 flex items-center justify-between">
+                        <div class="mb-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div>
                                 <h4 class="font-semibold text-gray-900 dark:text-white">Alamat Pelanggan</h4>
                                 <p class="text-sm text-gray-500">Tambahkan alamat penagihan dan/atau pengiriman.</p>
                             </div>
-                            <button type="button" wire:click="addAddress" class="cursor-pointer rounded-lg bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700">+ Tambah Alamat</button>
+                            <button type="button" wire:click="addAddress" class="w-full cursor-pointer rounded-lg bg-blue-600 px-4 py-2.5 text-sm text-white hover:bg-blue-700 sm:w-auto">+ Tambah Alamat</button>
                         </div>
                         @error('addresses') <p class="mb-3 text-xs text-red-500">{{ $message }}</p> @enderror
 
@@ -341,10 +324,10 @@
                     </section>
                 </div>
 
-                <div class="flex shrink-0 justify-end gap-2 border-t border-gray-200 bg-white px-8 py-5 dark:border-zinc-700 dark:bg-zinc-900">
-                    <button type="button" wire:click="$set('showModal', false)" class="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-600 dark:text-gray-200">Batal</button>
+                <div class="flex shrink-0 justify-end gap-2 border-t border-gray-200 bg-white px-4 py-4 sm:px-6 lg:px-8 dark:border-zinc-700 dark:bg-zinc-900">
+                    <button type="button" wire:click="$set('showModal', false)" class="cursor-pointer rounded-lg border border-gray-300 px-4 py-2.5 text-sm dark:border-gray-600 dark:text-gray-200">Batal</button>
                     <button type="button" wire:click="save" wire:loading.attr="disabled" wire:target="save"
-                        class="cursor-pointer rounded-lg bg-blue-600 px-5 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50">
+                        class="cursor-pointer rounded-lg bg-blue-600 px-4 py-2.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50">
                         <span wire:loading.remove wire:target="save">Simpan Pelanggan</span>
                         <span wire:loading wire:target="save">Menyimpan...</span>
                     </button>

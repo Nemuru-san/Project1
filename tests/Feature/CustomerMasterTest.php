@@ -80,7 +80,10 @@ it('opens the create customer modal from the add customer action', function () {
         ->assertSeeHtml('data-testid="customer-modal-scroll-container"')
         ->assertSeeHtml('h-[80vh]')
         ->assertSeeHtml('items-start')
-        ->assertSeeHtml('overflow-y-auto');
+        ->assertSeeHtml('overflow-y-auto')
+        ->assertDontSeeHtml('wire:model="email"')
+        ->assertDontSeeHtml('wire:model="tax_number"')
+        ->assertDontSeeHtml('wire:model="pics.0.email"');
 });
 
 it('creates a customer with multiple pics and addresses in one form', function () {
