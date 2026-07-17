@@ -1,4 +1,5 @@
 <div x-data="{ toastMsg: '', toastType: '' }"
+    x-effect="document.body.style.overflow = ($wire.showModal || $wire.showDetailModal || $wire.showDeleteModal) ? 'hidden' : ''"
     @toast.window="toastMsg = $event.detail.message; toastType = $event.detail.type; setTimeout(() => toastMsg = '', 3000)">
     <div x-cloak x-show="toastMsg" x-transition
         :class="toastType === 'success' ? 'bg-green-600' : 'bg-red-600'"
@@ -357,7 +358,7 @@
 
     @if ($showDetailModal && $detailCustomer)
         <div class="fixed inset-0 z-50 flex items-start justify-center overflow-hidden bg-black/60 p-4 backdrop-blur-sm">
-            <div class="flex max-h-[min(80vh,calc(100dvh-2rem))] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-800">
+            <div class="flex h-[80vh] max-h-[calc(100dvh-2rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-800">
                 <div class="flex shrink-0 items-center justify-between border-b border-gray-200 bg-zinc-50 px-6 py-4 dark:border-zinc-700 dark:bg-zinc-900">
                     <div>
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Detail Customer</h3>
