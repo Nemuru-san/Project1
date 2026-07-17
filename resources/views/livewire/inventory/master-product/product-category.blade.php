@@ -161,7 +161,7 @@
                 <div
                     class="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-zinc-700 shrink-0 bg-zinc-50 dark:bg-zinc-900">
                     <h3 class="text-lg font-semibold dark:text-white">
-                        {{ $editingId ? 'Edit' : 'Tambah' }} Product Category
+                        {{ $editingId ? 'Ubah' : 'Tambah' }} Kategori Produk
                     </h3>
                     <button wire:click="$set('showModal', false)" class="text-gray-400 hover:text-white cursor-pointer">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
