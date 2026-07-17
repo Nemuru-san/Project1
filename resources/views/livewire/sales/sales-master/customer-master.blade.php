@@ -1,6 +1,41 @@
 <div x-data="{ toastMsg: '', toastType: '' }"
     x-effect="document.body.style.overflow = ($wire.showModal || $wire.showDetailModal || $wire.showDeleteModal) ? 'hidden' : ''"
     @toast.window="toastMsg = $event.detail.message; toastType = $event.detail.type; setTimeout(() => toastMsg = '', 3000)">
+    <style>
+        .customer-dialog-panel {
+            height: 80vh;
+            max-height: calc(100dvh - 2rem);
+        }
+
+        @media (orientation: landscape) and (max-height: 600px) {
+            .customer-dialog-overlay {
+                padding: 0.5rem !important;
+            }
+
+            .customer-dialog-panel {
+                height: calc(100dvh - 1rem);
+                max-height: calc(100dvh - 1rem);
+                border-radius: 0.75rem !important;
+            }
+
+            .customer-dialog-header {
+                padding: 0.625rem 1rem !important;
+            }
+
+            .customer-dialog-header p {
+                display: none;
+            }
+
+            .customer-dialog-body {
+                padding: 0.75rem 1rem 1rem !important;
+            }
+
+            .customer-dialog-footer {
+                padding: 0.625rem 1rem !important;
+            }
+        }
+    </style>
+
     <div x-cloak x-show="toastMsg" x-transition
         :class="toastType === 'success' ? 'bg-green-600' : 'bg-red-600'"
         class="fixed right-5 top-5 z-[70] rounded-lg px-4 py-2 text-sm text-white shadow-lg">
