@@ -78,7 +78,8 @@ it('opens the create customer modal from the add customer action', function () {
         ->assertSet('showModal', true)
         ->assertSee('Tambah Customer')
         ->assertSeeHtml('data-testid="customer-modal-scroll-container"')
-        ->assertSeeHtml('h-[80vh]')
+        ->assertSeeHtml('customer-dialog-panel')
+        ->assertSeeHtml('customer-dialog-overlay')
         ->assertSeeHtml('items-start')
         ->assertSeeHtml('overflow-y-auto');
 });

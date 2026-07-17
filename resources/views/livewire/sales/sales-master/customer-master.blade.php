@@ -165,9 +165,9 @@
     <div class="mt-4">{{ $customers->links() }}</div>
 
     @if ($showModal)
-        <div class="fixed inset-0 z-40 flex items-start justify-center overflow-hidden bg-black/50 p-4 backdrop-blur-sm">
-            <div class="mx-auto flex h-[80vh] max-h-[calc(100dvh-2rem)] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-800">
-                <div class="flex shrink-0 items-center justify-between border-b border-gray-200 bg-zinc-50 px-8 py-5 dark:border-zinc-700 dark:bg-zinc-900">
+        <div class="customer-dialog-overlay fixed inset-0 z-40 flex items-start justify-center overflow-hidden bg-black/50 p-4 backdrop-blur-sm">
+            <div class="customer-dialog-panel mx-auto flex w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-800">
+                <div class="customer-dialog-header flex shrink-0 items-center justify-between border-b border-gray-200 bg-zinc-50 px-8 py-5 dark:border-zinc-700 dark:bg-zinc-900">
                     <div>
                         <h3 class="text-lg font-semibold dark:text-white">{{ $editingId ? 'Edit Customer' : 'Tambah Customer' }}</h3>
                         <p class="text-sm text-gray-500">Isi data customer, PIC, dan alamat dalam satu form.</p>
@@ -179,7 +179,7 @@
                     </button>
                 </div>
 
-                <div class="min-h-0 flex-1 touch-pan-y space-y-8 overflow-y-auto px-8 pt-6 pb-10"
+                <div class="customer-dialog-body min-h-0 flex-1 touch-pan-y space-y-8 overflow-y-auto px-8 pt-6 pb-10"
                     data-testid="customer-modal-scroll-container"
                     style="overscroll-behavior: contain; scrollbar-gutter: stable; -webkit-overflow-scrolling: touch; touch-action: pan-y;">
                     <section class="rounded-xl border border-gray-200 p-4 dark:border-zinc-700">
@@ -344,7 +344,7 @@
                     </section>
                 </div>
 
-                <div class="flex shrink-0 justify-end gap-2 border-t border-gray-200 bg-white px-8 py-5 dark:border-zinc-700 dark:bg-zinc-900">
+                <div class="customer-dialog-footer flex shrink-0 justify-end gap-2 border-t border-gray-200 bg-white px-8 py-5 dark:border-zinc-700 dark:bg-zinc-900">
                     <button type="button" wire:click="$set('showModal', false)" class="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-600 dark:text-gray-200">Batal</button>
                     <button type="button" wire:click="save" wire:loading.attr="disabled" wire:target="save"
                         class="cursor-pointer rounded-lg bg-blue-600 px-5 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50">
@@ -357,9 +357,9 @@
     @endif
 
     @if ($showDetailModal && $detailCustomer)
-        <div class="fixed inset-0 z-50 flex items-start justify-center overflow-hidden bg-black/60 p-4 backdrop-blur-sm">
-            <div class="flex h-[80vh] max-h-[calc(100dvh-2rem)] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-800">
-                <div class="flex shrink-0 items-center justify-between border-b border-gray-200 bg-zinc-50 px-6 py-4 dark:border-zinc-700 dark:bg-zinc-900">
+        <div class="customer-dialog-overlay fixed inset-0 z-50 flex items-start justify-center overflow-hidden bg-black/60 p-4 backdrop-blur-sm">
+            <div class="customer-dialog-panel flex w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-zinc-800">
+                <div class="customer-dialog-header flex shrink-0 items-center justify-between border-b border-gray-200 bg-zinc-50 px-6 py-4 dark:border-zinc-700 dark:bg-zinc-900">
                     <div>
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-white">Detail Customer</h3>
                         <p class="font-mono text-sm text-gray-500">{{ $detailCustomer['code'] }}</p>
@@ -372,7 +372,7 @@
                     </button>
                 </div>
 
-                <div class="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                <div class="customer-dialog-body min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
                     <section class="rounded-xl border border-gray-200 p-4 dark:border-zinc-700">
                         <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
                             <div>
@@ -462,7 +462,7 @@
                     </section>
                 </div>
 
-                <div class="flex shrink-0 justify-end border-t border-gray-200 bg-white px-6 py-4 dark:border-zinc-700 dark:bg-zinc-900">
+                <div class="customer-dialog-footer flex shrink-0 justify-end border-t border-gray-200 bg-white px-6 py-4 dark:border-zinc-700 dark:bg-zinc-900">
                     <button type="button" wire:click="$set('showDetailModal', false)"
                         class="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:border-zinc-600 dark:text-gray-200 dark:hover:bg-zinc-700">
                         Tutup
