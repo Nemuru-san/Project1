@@ -109,7 +109,7 @@
 
     @if ($showModal)
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-            <div class="flex max-h-[92vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-900">
+            <div class="flex h-[calc(100dvh-2rem)] min-h-0 w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-900">
                 <div class="flex shrink-0 items-center justify-between border-b border-gray-200 bg-gray-50 px-6 py-4 dark:border-zinc-700 dark:bg-zinc-800">
                     <div>
                         <h3 class="text-lg font-semibold dark:text-white">{{ $editingId ? 'Edit Customer' : 'Tambah Customer' }}</h3>
@@ -122,7 +122,9 @@
                     </button>
                 </div>
 
-                <div class="flex-1 space-y-6 overflow-y-auto px-6 py-5">
+                <div class="min-h-0 flex-1 touch-pan-y space-y-6 overflow-y-scroll overscroll-contain px-6 py-5 [scrollbar-gutter:stable]"
+                    data-testid="customer-modal-scroll-container"
+                    style="-webkit-overflow-scrolling: touch;">
                     <section class="rounded-xl border border-gray-200 p-4 dark:border-zinc-700">
                         <h4 class="mb-4 font-semibold text-gray-900 dark:text-white">Data Customer</h4>
                         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

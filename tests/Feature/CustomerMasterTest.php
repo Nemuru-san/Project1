@@ -68,6 +68,18 @@ function validCustomerForm(array $overrides = []): array
     ], $overrides);
 }
 
+it('opens the create customer modal from the add customer action', function () {
+    $user = User::factory()->create();
+    $this->actingAs($user);
+
+    Livewire::test(CustomerMaster::class)
+        ->assertSet('showModal', false)
+        ->call('openCreate')
+        ->assertSet('showModal', true)
+        ->assertSee('Tambah Customer')
+        ->assertSeeHtml('data-testid="customer-modal-scroll-container"');
+});
+
 it('creates a customer with multiple pics and addresses in one form', function () {
     $user = User::factory()->create();
     $this->actingAs($user);

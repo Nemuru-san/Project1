@@ -52,8 +52,10 @@
 
                 <flux:sidebar.group href="#" expandable heading="Laporan" class="grid"
                     :expanded="request()->routeIs('purchases.report.*')">
-                    <flux:sidebar.item href="#">PO Belum Selesai</flux:sidebar.item>
-                    <flux:sidebar.item href="#">Faktur Belum Selesai</flux:sidebar.item>
+                    <flux:sidebar.item href="{{ route('purchases.report.unfinished-purchase-order') }}"
+                        :current="request()->routeIs('purchases.report.unfinished-purchase-order')" wire:navigate>PO Belum Selesai</flux:sidebar.item>
+                    <flux:sidebar.item href="{{ route('purchases.report.unfinished-purchase-invoice') }}"
+                        :current="request()->routeIs('purchases.report.unfinished-purchase-invoice')" wire:navigate>Faktur Belum Selesai</flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.group>
 
@@ -88,8 +90,10 @@
                     :expanded="request()->routeIs('inventory.report.*')">
                     <flux:sidebar.item href="{{ route('inventory.report.stock-balance') }}" wire:navigate>Saldo Stok
                     </flux:sidebar.item>
-                    {{-- <flux:sidebar.item href="#" wire:navigate>Kartu Stok</flux:sidebar.item>
-                    <flux:sidebar.item href="#" wire:navigate>Pergerakan Stok</flux:sidebar.item> --}}
+                    <flux:sidebar.item href="{{ route('inventory.report.stock-card') }}"
+                        :current="request()->routeIs('inventory.report.stock-card')" wire:navigate>Kartu Stok</flux:sidebar.item>
+                    <flux:sidebar.item href="{{ route('inventory.report.stock-movement') }}"
+                        :current="request()->routeIs('inventory.report.stock-movement')" wire:navigate>Pergerakan Stok</flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.group>
 
@@ -98,7 +102,7 @@
                 class="grid" :expanded="request()->routeIs('sales.*')">
                 <flux:sidebar.group href="#" expandable heading="Master" class="grid"
                     :expanded="request()->routeIs('sales.master.*')">
-                    <flux:sidebar.item href="{{ route('sales.master.customer') }}" wire:navigate>Pelanggan
+                    <flux:sidebar.item href="{{ route('sales.master.customer') }}" wire:navigate>Customer
                     </flux:sidebar.item>
                     <flux:sidebar.item href="#" wire:navigate>Sales Person</flux:sidebar.item>
                 </flux:sidebar.group>
