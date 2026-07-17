@@ -108,11 +108,9 @@
     <div class="mt-4">{{ $customers->links() }}</div>
 
     @if ($showModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
-            style="position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 1rem; overflow: hidden;">
-            <div class="w-full max-w-7xl overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-900"
-                style="width: 100%; height: calc(100vh - 2rem); height: calc(100dvh - 2rem); min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden;">
-                <div class="flex shrink-0 items-center justify-between border-b border-gray-200 bg-gray-50 px-6 py-4 dark:border-zinc-700 dark:bg-zinc-800">
+        <div class="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+            <div class="mx-auto flex h-[90vh] w-full max-w-7xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-800">
+                <div class="flex shrink-0 items-center justify-between border-b border-gray-200 bg-zinc-50 px-8 py-5 dark:border-zinc-700 dark:bg-zinc-900">
                     <div>
                         <h3 class="text-lg font-semibold dark:text-white">{{ $editingId ? 'Edit Customer' : 'Tambah Customer' }}</h3>
                         <p class="text-sm text-gray-500">Isi data customer, PIC, dan alamat dalam satu form.</p>
@@ -124,16 +122,16 @@
                     </button>
                 </div>
 
-                <div class="touch-pan-y space-y-6 px-6 py-5"
+                <div class="min-h-0 flex-1 touch-pan-y space-y-8 overflow-y-auto px-8 pt-6 pb-10"
                     data-testid="customer-modal-scroll-container"
-                    style="min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; -webkit-overflow-scrolling: touch; touch-action: pan-y;">
+                    style="overscroll-behavior: contain; scrollbar-gutter: stable; -webkit-overflow-scrolling: touch; touch-action: pan-y;">
                     <section class="rounded-xl border border-gray-200 p-4 dark:border-zinc-700">
                         <h4 class="mb-4 font-semibold text-gray-900 dark:text-white">Data Customer</h4>
                         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                             <div>
-                                <label class="mb-1 block text-sm font-medium dark:text-white">Kode <span class="text-red-500">*</span></label>
-                                <input wire:model="code" type="text" class="w-full rounded-lg border p-2.5 text-sm uppercase dark:border-gray-600 dark:bg-zinc-800 dark:text-white" placeholder="CUST-001">
-                                @error('code') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                <label class="mb-1 block text-sm font-medium dark:text-white">Kode</label>
+                                <input type="text" value="{{ $editingId ? $code : 'Otomatis saat disimpan' }}" readonly
+                                    class="w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 p-2.5 text-sm text-gray-500 dark:border-gray-600 dark:bg-zinc-700 dark:text-gray-400">
                             </div>
                             <div class="lg:col-span-2">
                                 <label class="mb-1 block text-sm font-medium dark:text-white">Nama Customer <span class="text-red-500">*</span></label>
@@ -238,9 +236,9 @@
                                     </div>
                                     <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
                                         <div>
-                                            <label class="mb-1 block text-xs dark:text-gray-300">Kode <span class="text-red-500">*</span></label>
-                                            <input wire:model="addresses.{{ $index }}.code" type="text" class="w-full rounded-lg border p-2.5 text-sm uppercase dark:border-gray-600 dark:bg-zinc-900 dark:text-white" placeholder="ADDR-01">
-                                            @error("addresses.$index.code") <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                            <label class="mb-1 block text-xs dark:text-gray-300">Kode</label>
+                                            <input type="text" value="{{ $address['id'] ? $address['code'] : 'Otomatis saat disimpan' }}" readonly
+                                                class="w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 p-2.5 text-sm text-gray-500 dark:border-gray-600 dark:bg-zinc-700 dark:text-gray-400">
                                         </div>
                                         <div>
                                             <label class="mb-1 block text-xs dark:text-gray-300">Label <span class="text-red-500">*</span></label>
@@ -289,7 +287,7 @@
                     </section>
                 </div>
 
-                <div class="flex shrink-0 justify-end gap-2 border-t border-gray-200 bg-gray-50 p-5 dark:border-zinc-700 dark:bg-zinc-800">
+                <div class="flex shrink-0 justify-end gap-2 border-t border-gray-200 bg-white px-8 py-5 dark:border-zinc-700 dark:bg-zinc-900">
                     <button type="button" wire:click="$set('showModal', false)" class="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm dark:border-gray-600 dark:text-gray-200">Batal</button>
                     <button type="button" wire:click="save" wire:loading.attr="disabled" wire:target="save"
                         class="cursor-pointer rounded-lg bg-blue-600 px-5 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50">
