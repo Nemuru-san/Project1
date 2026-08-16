@@ -1,8 +1,14 @@
 <?php
 
+use App\Models\DeliveryOrder;
 use App\Models\GoodsReceive;
 use App\Models\PurchaseInvoice;
 use App\Models\PurchaseOrder;
+use App\Models\PurchaseReturn;
+use App\Models\PurchaseReturnInvoice;
+use App\Models\SalesInvoice;
+use App\Models\SalesReturn;
+use App\Models\SalesReturnInvoice;
 use App\Models\StockTransfer;
 use Illuminate\Support\Facades\Route;
 
@@ -69,6 +75,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return view('prints.purchase-invoice', compact('invoice'));
     })->name('purchases.transaction.purchase-invoice.print');
 
+    Route::view('purchases/return/purchase-return', 'pages.purchase.return.purchaseReturn')->name('purchases.return.purchase-return');
+    Route::get('purchases/return/purchase-return/{id}/print', function ($id) {
+        $return = PurchaseReturn::with(['supplier', 'goodsReceive', 'purchaseOrder', 'items.product', 'items.warehouse', 'items.unit'])->findOrFail($id);
+
+        return view('prints.purchase-return', compact('return'));
+    })->name('purchases.return.purchase-return.print');
+
+    Route::view('purchases/return/purchase-return-invoice', 'pages.purchase.return.purchaseReturnInvoice')->name('purchases.return.purchase-return-invoice');
+    Route::get('purchases/return/purchase-return-invoice/{id}/print', function ($id) {
+        $invoice = PurchaseReturnInvoice::with(['supplier', 'purchaseInvoice', 'purchaseReturn.items.product', 'purchaseReturn.items.unit'])->findOrFail($id);
+
+        return view('prints.purchase-return-invoice', compact('invoice'));
+    })->name('purchases.return.purchase-return-invoice.print');
+
     Route::view('purchases/report/unfinished-purchase-order', 'pages.purchase.report.unfinishedPurchaseOrder')
         ->name('purchases.report.unfinished-purchase-order');
 
@@ -107,15 +127,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return view('pages.inventory.inventoryTransaction.transferStock');
     })->name('inventory.transaction.transfer-stock');
 
-    Route::get('inventory/transaction/transfer-stock/{id}/print', function ($id) {
-        $transfer = StockTransfer::with([
-            'warehouseFrom',
-            'warehouseTo',
-            'items.product',
-            'items.unit',
-        ])->findOrFail($id);
+    Route::get('inventory/transaction/transfer-stock/{id}/nota', function ($id) {
+        return view('prints.transfer-stock', [
+            'transfer' => StockTransfer::forPrint($id),
+            'autoPrint' => false,
+        ]);
+    })->name('inventory.transaction.transfer-stock.view');
 
-        return view('prints.transfer-stock', compact('transfer'));
+    Route::get('inventory/transaction/transfer-stock/{id}/print', function ($id) {
+        return view('prints.transfer-stock', [
+            'transfer' => StockTransfer::forPrint($id),
+            'autoPrint' => true,
+        ]);
     })->name('inventory.transaction.transfer-stock.print');
 
     Route::get('inventory/transaction/adjustment-in', function () {
@@ -131,6 +154,62 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return view('pages.sales.salesMaster.customer');
     })->name('sales.master.customer');
 
+    Route::get('sales/master/salesman', function () {
+        return view('pages.sales.salesMaster.salesMan');
+    })->name('sales.master.salesman');
+
+    Route::get('sales/transaction/salesCanvas', function () {
+        return view('pages.sales.salesTransaction.salesCanvas');
+    })->name('sales.transaction.salesCanvas');
+
+    Route::get('sales/transaction/salesPreOrder', function () {
+        return view('pages.sales.salesTransaction.salesPreOrder');
+    })->name('sales.transaction.salesPreOrder');
+
+    Route::get('sales/transaction/salesOrder', function () {
+        return view('pages.sales.salesTransaction.salesOrder');
+    })->name('sales.transaction.salesOrder');
+
+    Route::get('sales/transaction/deliveryOrder', function () {
+        return view('pages.sales.salesTransaction.deliveryOrder');
+    })->name('sales.transaction.deliveryOrder');
+
+    Route::get('sales/transaction/deliveryOrder/{id}/surat-jalan', function ($id) {
+        $deliveryOrder = DeliveryOrder::forPrint($id);
+        abort_unless($deliveryOrder->isAccessibleBy(auth()->user()), 403);
+
+        return view('prints.delivery-order', compact('deliveryOrder') + ['autoPrint' => false]);
+    })->name('sales.transaction.deliveryOrder.view');
+
+    Route::get('sales/transaction/deliveryOrder/{id}/print', function ($id) {
+        $deliveryOrder = DeliveryOrder::forPrint($id);
+        abort_unless($deliveryOrder->isAccessibleBy(auth()->user()), 403);
+
+        return view('prints.delivery-order', compact('deliveryOrder') + ['autoPrint' => true]);
+    })->name('sales.transaction.deliveryOrder.print');
+
+    Route::get('sales/transaction/salesInvoice', function () {
+        return view('pages.sales.salesTransaction.salesInvoice');
+    })->name('sales.transaction.salesInvoice');
+    Route::get('sales/transaction/salesInvoice/{id}/invoice', function ($id) {
+        return view('prints.sales-invoice', [
+            'invoice' => SalesInvoice::forPrint($id),
+            'autoPrint' => false,
+        ]);
+    })->name('sales.transaction.salesInvoice.view');
+
+    Route::get('sales/transaction/salesInvoice/{id}/print', function ($id) {
+        return view('prints.sales-invoice', [
+            'invoice' => SalesInvoice::forPrint($id),
+            'autoPrint' => true,
+        ]);
+    })->name('sales.transaction.salesInvoice.print');
+
+    Route::view('sales/report/unfinished-sales-order', 'pages.sales.report.unfinishedSalesOrder')
+        ->name('sales.report.po-outstanding');
+
+    Route::view('sales/report/unpaid-sales-invoice', 'pages.sales.report.unpaidSalesInvoice')
+        ->name('sales.report.invoice-outstanding');
     // Finance
     Route::get('finance/master/accounts', function () {
         return view('pages.finance.master.chartOfAccount');
@@ -140,9 +219,29 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return view('pages.finance.master.bankAccount');
     })->name('finance.master.bank-accounts');
 
+    Route::view('sales/return/sales-return', 'pages.sales.return.salesReturn')->name('sales.return.sales-return');
+    Route::get('sales/return/sales-return/{id}/print', function ($id) {
+        $return = SalesReturn::with(['customer', 'deliveryOrder', 'salesOrder', 'items.product', 'items.warehouse', 'items.unit'])->findOrFail($id);
+
+        return view('prints.sales-return', compact('return'));
+    })->name('sales.return.sales-return.print');
+    Route::view('sales/return/sales-return-invoice', 'pages.sales.return.salesReturnInvoice')->name('sales.return.sales-return-invoice');
+    Route::get('sales/return/sales-return-invoice/{id}/print', function ($id) {
+        $invoice = SalesReturnInvoice::with(['customer', 'salesInvoice', 'salesReturn.items.product', 'salesReturn.items.unit'])->findOrFail($id);
+
+        return view('prints.sales-return-invoice', compact('invoice'));
+    })->name('sales.return.sales-return-invoice.print');
+
     Route::get('finance/transaction/ap-payment', function () {
         return view('pages.finance.transaction.apPayment');
     })->name('finance.transaction.ap-payment');
+
+    Route::get('finance/transaction/ar-dp-payment', function () {
+        return view('pages.finance.transaction.arDpPayment');
+    })->name('finance.transaction.ar-dp-payment');
+
+    Route::view('finance/transaction/ar-payment', 'pages.finance.transaction.arPayment')
+        ->name('finance.transaction.ar-payment');
 
     Route::get('finance/transaction/expense', function () {
         return view('pages.finance.transaction.expense');

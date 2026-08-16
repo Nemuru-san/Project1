@@ -7,7 +7,8 @@
         <span x-text="toastMsg"></span>
     </div>
 
-    <div class="my-4 flex flex-col items-center gap-3 md:flex-row dark:bg-zinc-900">
+    <div class="my-4 flex flex-col items-center justify-between gap-3 md:flex-row dark:bg-zinc-900">
+        <h1 class="text-lg">Data Tabel Master Customer</h1>
         <div class="flex w-full flex-col items-center gap-3 sm:flex-row md:w-auto">
             <div class="relative w-full sm:w-72">
                 <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
@@ -138,7 +139,7 @@
                                                 Pulihkan
                                             </button>
                                         @else
-                                            <button type="button" wire:click="confirmDelete({{ $customer->id }})" @click="open = false"
+                                            <button type="button" wire:click="confirmDelete({{ $customer->id }})" @click="open = false" @disabled(! auth()->user()->isSuperAdmin())
                                                 class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-red-600 hover:text-white dark:text-gray-200">
                                                 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -163,7 +164,7 @@
     <div class="mt-4">{{ $customers->links() }}</div>
 
     @if ($showModal)
-        <div class="fixed inset-0 z-40 flex items-start justify-center overflow-hidden bg-black/50 p-4 backdrop-blur-sm">
+        <div class="fixed inset-0 z-40 flex items-center justify-center overflow-hidden bg-black/50 p-4 backdrop-blur-sm">
             <div class="mx-auto flex h-[80vh] max-h-[calc(100dvh-2rem)] w-full max-w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl dark:bg-zinc-800">
                 <div class="flex shrink-0 items-center justify-between border-b border-gray-200 bg-zinc-50 px-8 py-6 dark:border-zinc-700 dark:bg-zinc-900">
                     <h3 class="text-lg font-semibold dark:text-white">{{ $editingId ? 'Ubah Pelanggan' : 'Tambah Pelanggan' }}</h3>
@@ -273,9 +274,10 @@
                                     </div>
                                     <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
                                         <div>
-                                            <label class="mb-1 block text-xs dark:text-gray-300">Kode</label>
-                                            <input type="text" value="{{ $address['id'] ? $address['code'] : 'Otomatis saat disimpan' }}" readonly
-                                                class="w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 p-2.5 text-sm text-gray-500 dark:border-gray-600 dark:bg-zinc-700 dark:text-gray-400">
+                                            <label class="mb-1 block text-xs dark:text-gray-300">Kode <span class="text-gray-400">(opsional)</span></label>
+                                            <input wire:model="addresses.{{ $index }}.code" type="text" placeholder="Kosongkan untuk otomatis"
+                                                class="w-full rounded-lg border p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white">
+                                            @error("addresses.$index.code") <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
                                         </div>
                                         <div>
                                             <label class="mb-1 block text-xs dark:text-gray-300">Label <span class="text-gray-400">(opsional)</span></label>
@@ -459,7 +461,7 @@
                 <p class="mb-6 text-sm text-gray-500">Pelanggan akan dinonaktifkan dan dapat dipulihkan kembali.</p>
                 <div class="flex justify-end gap-2">
                     <button type="button" wire:click="$set('showDeleteModal', false)" class="cursor-pointer rounded-lg border px-4 py-2 text-sm dark:border-gray-600 dark:text-white">Batal</button>
-                    <button type="button" wire:click="delete" wire:loading.attr="disabled" class="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50">Hapus</button>
+                    <button type="button" wire:click="delete" wire:loading.attr="disabled" @disabled(! auth()->user()->isSuperAdmin()) class="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50">Hapus</button>
                 </div>
             </div>
         </div>

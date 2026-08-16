@@ -124,6 +124,10 @@ class PurchaseInvoice extends Component
     public function mount(): void
     {
         $this->date = now()->format('Y-m-d');
+
+        if ($invoiceId = request()->integer('invoice')) {
+            $this->openDetail($invoiceId);
+        }
     }
 
     public function updatingSearch(): void
@@ -506,6 +510,12 @@ class PurchaseInvoice extends Component
 
     public function postInvoice(): void
     {
+        if (! auth()->user()?->hasPermission('purchases.transaction.purchase-invoice.post')) {
+            $this->dispatch('toast', message: 'Anda tidak memiliki izin untuk mem-posting Faktur Pembelian.', type: 'error');
+
+            return;
+        }
+
         if (! $this->postTargetId) {
             return;
         }
@@ -673,6 +683,12 @@ class PurchaseInvoice extends Component
 
     public function confirmPost(int $id): void
     {
+        if (! auth()->user()?->hasPermission('purchases.transaction.purchase-invoice.post')) {
+            $this->dispatch('toast', message: 'Anda tidak memiliki izin untuk mem-posting Faktur Pembelian.', type: 'error');
+
+            return;
+        }
+
         $invoice = ModelsPurchaseInvoice::findOrFail($id);
 
         if ($invoice->status !== ModelsPurchaseInvoice::STATUS_DRAFT) {
@@ -693,6 +709,12 @@ class PurchaseInvoice extends Component
 
     public function confirmDelete(int $id): void
     {
+        if (! auth()->user()?->hasPermission('purchases.transaction.purchase-invoice.delete')) {
+            $this->dispatch('toast', message: 'Anda tidak memiliki izin untuk menghapus Faktur Pembelian.', type: 'error');
+
+            return;
+        }
+
         $invoice = ModelsPurchaseInvoice::findOrFail($id);
 
         if ($invoice->trashed()) {
@@ -711,6 +733,12 @@ class PurchaseInvoice extends Component
 
     public function delete(): void
     {
+        if (! auth()->user()?->hasPermission('purchases.transaction.purchase-invoice.delete')) {
+            $this->dispatch('toast', message: 'Anda tidak memiliki izin untuk menghapus Faktur Pembelian.', type: 'error');
+
+            return;
+        }
+
         if (! $this->deleteTargetId) {
             return;
         }

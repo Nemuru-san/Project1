@@ -6,6 +6,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -72,6 +73,11 @@ class User extends Authenticatable
         return $this->belongsTo(Role::class);
     }
 
+    public function salesman(): HasOne
+    {
+        return $this->hasOne(Salesman::class);
+    }
+
     public function canAccessModule(string $permission): bool
     {
         $permissions = $this->role?->permissions ?? [];
@@ -80,6 +86,24 @@ class User extends Authenticatable
             return true;
         }
 
-        return in_array($permission, $permissions, true);
+        return in_array($permission, $permissions, true)
+            || collect($permissions)->contains(fn (string $granted) => str_starts_with($granted, $permission.'.'));
+    }
+
+    public function hasPermission(string $permission): bool
+    {
+        $permissions = $this->role?->permissions ?? [];
+
+        return in_array('*', $permissions, true) || in_array($permission, $permissions, true);
+    }
+
+    public function canPerform(string $module, string $action): bool
+    {
+        return $this->hasPermission($module.'.'.$action);
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role?->name === 'Super Admin';
     }
 }
