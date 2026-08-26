@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Sales\SalesMaster;
 
+use App\Models\AddressCode;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\CustomerPic;
+use App\Models\Salesman;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -48,6 +50,8 @@ class CustomerMaster extends Component
 
     public string $notes = '';
 
+    public ?int $default_salesman_id = null;
+
     public bool $is_active = true;
 
     /** @var array<int, array<string, mixed>> */
@@ -71,6 +75,7 @@ class CustomerMaster extends Component
             'email' => ['nullable', 'email', 'max:255'],
             'tax_number' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'default_salesman_id' => ['nullable', 'integer', Rule::exists('salesmen', 'id')->where(fn ($query) => $query->where('is_active', true)->whereNull('deleted_at'))],
             'is_active' => ['boolean'],
 
             'pics' => ['required', 'array', 'min:1'],
@@ -84,7 +89,7 @@ class CustomerMaster extends Component
 
             'addresses' => ['required', 'array', 'min:1'],
             'addresses.*.id' => ['nullable', 'integer'],
-            'addresses.*.code' => ['nullable', 'string', 'max:50'],
+            'addresses.*.code' => ['required', 'string', 'max:50'],
             'addresses.*.label' => ['nullable', 'string', 'max:255'],
             'addresses.*.address_type' => ['required', Rule::in(['billing', 'shipping', 'both'])],
             'addresses.*.address' => ['required', 'string', 'max:1000'],
@@ -106,6 +111,7 @@ class CustomerMaster extends Component
         'pics.*.email.email' => 'Format email kontak tidak valid.',
         'addresses.required' => 'Minimal satu alamat wajib diisi.',
         'addresses.min' => 'Minimal satu alamat wajib diisi.',
+        'addresses.*.code.required' => 'Kode alamat wajib dipilih.',
         'addresses.*.address_type.required' => 'Tipe alamat wajib dipilih.',
         'addresses.*.address.required' => 'Alamat lengkap wajib diisi.',
         'addresses.*.country.required' => 'Negara wajib diisi.',
@@ -155,6 +161,7 @@ class CustomerMaster extends Component
         $this->email = $customer->email ?? '';
         $this->tax_number = $customer->tax_number ?? '';
         $this->notes = $customer->notes ?? '';
+        $this->default_salesman_id = $customer->default_salesman_id;
         $this->is_active = $customer->is_active;
         $this->pics = $customer->pics->map(fn (CustomerPic $pic) => [
             'id' => $pic->id,
@@ -252,7 +259,7 @@ class CustomerMaster extends Component
 
         DB::transaction(function () use ($validated): void {
             $customerData = collect($validated)->only([
-                'name', 'phone', 'email', 'tax_number', 'notes', 'is_active',
+                'name', 'phone', 'email', 'tax_number', 'default_salesman_id', 'notes', 'is_active',
             ])->all();
 
             if ($this->editingId) {
@@ -288,7 +295,7 @@ class CustomerMaster extends Component
     public function openDetail(int $id): void
     {
         $customer = Customer::withTrashed()
-            ->with(['pics', 'addresses'])
+            ->with(['pics', 'addresses', 'defaultSalesman'])
             ->findOrFail($id);
 
         $this->detailCustomer = [
@@ -298,6 +305,7 @@ class CustomerMaster extends Component
             'email' => $customer->email,
             'tax_number' => $customer->tax_number,
             'notes' => $customer->notes,
+            'default_salesman' => $customer->defaultSalesman?->name,
             'is_active' => $customer->is_active,
             'is_trashed' => $customer->trashed(),
             'created_at' => $customer->created_at?->format('d M Y H:i'),
@@ -380,14 +388,10 @@ class CustomerMaster extends Component
 
             if ($id) {
                 $address = $customer->addresses()->whereKey($id)->firstOrFail();
-                // Kode dikosongkan saat edit berarti kembali ke kode otomatis.
-                $address->update($row + ['code' => $code ?: $this->addressCode($address->id)]);
+                $address->update($row + ['code' => $code]);
                 $keptIds[] = $address->id;
             } else {
-                $address = $customer->addresses()->create($row + ['code' => $code ?: 'AUTO']);
-                if ($code === '') {
-                    $address->update(['code' => $this->addressCode($address->id)]);
-                }
+                $address = $customer->addresses()->create($row + ['code' => $code]);
                 $keptIds[] = $address->id;
             }
         }
@@ -457,11 +461,6 @@ class CustomerMaster extends Component
         return 'CUST-'.str_pad((string) $id, 5, '0', STR_PAD_LEFT);
     }
 
-    private function addressCode(int $id): string
-    {
-        return 'ADDR-'.str_pad((string) $id, 3, '0', STR_PAD_LEFT);
-    }
-
     private function resetForm(): void
     {
         $this->editingId = null;
@@ -471,6 +470,7 @@ class CustomerMaster extends Component
         $this->email = '';
         $this->tax_number = '';
         $this->notes = '';
+        $this->default_salesman_id = null;
         $this->is_active = true;
         $this->pics = [$this->blankPic(true)];
         $this->addresses = [$this->blankAddress(true)];
@@ -509,7 +509,7 @@ class CustomerMaster extends Component
 
     public function render()
     {
-        $query = Customer::query()->withCount(['pics', 'addresses']);
+        $query = Customer::query()->with('defaultSalesman')->withCount(['pics', 'addresses']);
 
         if ($this->showTrashed) {
             $query->withTrashed();
@@ -525,9 +525,14 @@ class CustomerMaster extends Component
         }
 
         return view('livewire.sales.sales-master.customer-master', [
+            'addressCodes' => AddressCode::query()
+                ->where('is_active', true)
+                ->orderBy('code')
+                ->get(),
             'customers' => $query
                 ->orderBy($this->sortField, $this->sortDirection)
                 ->paginate($this->perPage),
+            'salesmen' => Salesman::where('is_active', true)->orderBy('name')->get(['id', 'code', 'name']),
         ]);
     }
 }

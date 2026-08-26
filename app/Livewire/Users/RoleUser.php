@@ -111,6 +111,7 @@ class RoleUser extends Component
 
         'Penjualan - Master' => [
             'sales.master.customer' => 'Pelanggan',
+            'sales.master.customer-address-code' => 'Kode Alamat Pelanggan',
             'sales.master.salesman' => 'Tenaga Penjualan',
         ],
 

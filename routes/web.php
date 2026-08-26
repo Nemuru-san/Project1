@@ -155,6 +155,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         return view('pages.sales.salesMaster.customer');
     })->name('sales.master.customer');
 
+    Route::view('sales/master/customer-address-code', 'pages.sales.salesMaster.customerAddressCode')
+        ->name('sales.master.customer-address-code');
+
     Route::get('sales/master/salesman', function () {
         return view('pages.sales.salesMaster.salesMan');
     })->name('sales.master.salesman');

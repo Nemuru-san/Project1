@@ -13,7 +13,7 @@ class SalesOrder extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'order_no', 'date', 'sales_canvas_id', 'pre_order_id', 'customer_id',
+        'order_no', 'date', 'sales_canvas_id', 'pre_order_id', 'salesman_id', 'customer_id',
         'customer_address_id', 'is_taxed', 'tax_rate', 'subtotal',
         'discount_total', 'tax_amount', 'grand_total', 'dp_amount',
         'amount_due', 'notes', 'status', 'created_by',

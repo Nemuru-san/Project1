@@ -407,6 +407,8 @@ class SalesOrder extends Component
                 'date' => $this->date,
                 'sales_canvas_id' => $this->salesCanvasId,
                 'pre_order_id' => $this->preOrderId,
+                'salesman_id' => $salesCanvas?->salesman_id
+                    ?? Customer::whereKey($this->customerId)->value('default_salesman_id'),
                 'customer_id' => $this->customerId,
                 'customer_address_id' => $this->customerAddressId,
                 'is_taxed' => $this->tax,
@@ -562,7 +564,7 @@ class SalesOrder extends Component
         }
 
         $salesmanId = auth()->user()?->salesman()->where('is_active', true)->value('id');
-        $ownsConvertedOrder = $order->salesCanvas && $order->salesCanvas->salesman_id === $salesmanId;
+        $ownsConvertedOrder = $order->salesman_id === $salesmanId;
 
         abort_unless($ownsConvertedOrder || $order->created_by === Auth::id(), 403);
     }
@@ -664,6 +666,7 @@ class SalesOrder extends Component
             ->with(['salesCanvas', 'preOrder', 'customer'])
             ->when(! auth()->user()->isSuperAdmin() && ! auth()->user()->canPerform('sales.transaction.salesOrder', 'verify'), fn (Builder $query) => $query->where(function (Builder $query) use ($currentSalesmanId) {
                 $query->where('created_by', Auth::id())
+                    ->orWhere('salesman_id', $currentSalesmanId ?? 0)
                     ->orWhereHas('salesCanvas', fn (Builder $canvas) => $canvas->where('salesman_id', $currentSalesmanId ?? 0));
             }))
             ->when($this->showTrashed, fn (Builder $query) => $query->withTrashed())

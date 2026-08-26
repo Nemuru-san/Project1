@@ -214,8 +214,7 @@
                                     <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
                                 @enderror
                             </div>
-                            <div><label class="mb-3 block text-base font-medium text-gray-900 dark:text-white">Sumber
-                                    Sales Order</label><select wire:model.live="sourceType"
+                            <div><label class="mb-3 block text-base font-medium text-gray-900 dark:text-white">Sumber Sales Order</label><select wire:model.live="sourceType"
                                     @disabled($editingId)
                                     class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-zinc-800 dark:text-white">
                                     <option value="manual">Manual / Tanpa Referensi</option>
@@ -332,8 +331,7 @@
                                             </th>
                                             <th class="border border-gray-300 px-4 py-3 dark:border-zinc-600">Satuan
                                             </th>
-                                            <th class="border border-gray-300 px-4 py-3 dark:border-zinc-600">AFS (Stok
-                                                Tersedia)</th>
+                                            <th class="border border-gray-300 px-4 py-3 dark:border-zinc-600">AFS (Stok Tersedia)</th>
                                             <th class="border border-gray-300 px-4 py-3 dark:border-zinc-600">Qty</th>
                                             <th class="border border-gray-300 px-4 py-3 dark:border-zinc-600">Harga
                                             </th>

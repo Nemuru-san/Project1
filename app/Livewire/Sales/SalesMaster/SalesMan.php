@@ -2,8 +2,6 @@
 
 namespace App\Livewire\Sales\SalesMaster;
 
-use App\Models\Customer;
-use App\Models\CustomerAddress;
 use App\Models\Role;
 use App\Models\Salesman as SalesmanModel;
 use App\Models\User;
@@ -43,10 +41,6 @@ class SalesMan extends Component
 
     public string $passwordConfirmation = '';
 
-    public ?int $defaultCustomerId = null;
-
-    public ?int $defaultCustomerAddressId = null;
-
     public bool $isActive = true;
 
     public bool $showModal = false;
@@ -63,16 +57,6 @@ class SalesMan extends Component
             'login' => ['required', 'string', 'max:255', Rule::unique('users', 'email')->ignore($this->loginUserId)],
             'password' => [$this->loginUserId ? 'nullable' : 'required', 'string', 'min:8', 'same:passwordConfirmation'],
             'passwordConfirmation' => [$this->loginUserId ? 'nullable' : 'required', 'string'],
-            'defaultCustomerId' => ['nullable', 'integer', 'exists:customers,id'],
-            'defaultCustomerAddressId' => [
-                'nullable',
-                'integer',
-                Rule::exists('customer_addresses', 'id')->where(
-                    fn ($query) => $query
-                        ->where('customer_id', $this->defaultCustomerId)
-                        ->whereNull('deleted_at')
-                ),
-            ],
             'isActive' => ['boolean'],
         ];
     }
@@ -87,8 +71,6 @@ class SalesMan extends Component
         'password.min' => 'Password minimal 8 karakter.',
         'password.same' => 'Konfirmasi password tidak sama.',
         'passwordConfirmation.required' => 'Konfirmasi password wajib diisi.',
-        'defaultCustomerId.exists' => 'Customer tidak ditemukan.',
-        'defaultCustomerAddressId.exists' => 'Alamat harus berasal dari customer default yang dipilih.',
     ];
 
     public function updatingSearch(): void
@@ -104,11 +86,6 @@ class SalesMan extends Component
     public function updatingShowTrashed(): void
     {
         $this->resetPage();
-    }
-
-    public function updatedDefaultCustomerId(): void
-    {
-        $this->defaultCustomerAddressId = null;
     }
 
     public function sortBy(string $field): void
@@ -139,8 +116,6 @@ class SalesMan extends Component
         $this->login = $salesman->user?->email ?? '';
         $this->password = '';
         $this->passwordConfirmation = '';
-        $this->defaultCustomerId = $salesman->default_customer_id;
-        $this->defaultCustomerAddressId = $salesman->default_customer_address_id;
         $this->isActive = $salesman->is_active;
         $this->resetErrorBag();
         $this->showModal = true;
@@ -181,8 +156,6 @@ class SalesMan extends Component
                 'code' => $this->code,
                 'name' => $this->name,
                 'user_id' => $user->id,
-                'default_customer_id' => $this->defaultCustomerId,
-                'default_customer_address_id' => $this->defaultCustomerAddressId,
                 'is_active' => $this->isActive,
             ];
 
@@ -257,8 +230,6 @@ class SalesMan extends Component
             'login',
             'password',
             'passwordConfirmation',
-            'defaultCustomerId',
-            'defaultCustomerAddressId',
         ]);
         $this->isActive = true;
         $this->resetErrorBag();
@@ -267,7 +238,7 @@ class SalesMan extends Component
     public function render()
     {
         $salesmen = SalesmanModel::query()
-            ->with(['user', 'defaultCustomer', 'defaultCustomerAddress', 'creator'])
+            ->with(['user', 'creator'])
             ->when($this->showTrashed, fn (Builder $query) => $query->withTrashed())
             ->when($this->search !== '', function (Builder $query) {
                 $query->where(function (Builder $query) {
@@ -279,19 +250,7 @@ class SalesMan extends Component
             ->orderBy($this->sortField, $this->sortDirection)
             ->paginate($this->perPage);
 
-        $customers = Customer::query()->where('is_active', true)->orderBy('name')->get(['id', 'code', 'name']);
-
-        $customerAddresses = CustomerAddress::query()
-            ->where('customer_id', $this->defaultCustomerId)
-            ->orderByDesc('is_primary')
-            ->orderBy('label')
-            ->get(['id', 'code', 'label', 'address']);
-
-        return view('livewire.sales.sales-master.sales-man', compact(
-            'salesmen',
-            'customers',
-            'customerAddresses',
-        ));
+        return view('livewire.sales.sales-master.sales-man', compact('salesmen'));
     }
 
     private function salesmanRole(): Role

@@ -291,8 +291,7 @@
                                             </th>
                                             <th class="border border-gray-300 px-4 py-3 dark:border-zinc-600">Satuan
                                             </th>
-                                            <th class="border border-gray-300 px-4 py-3 dark:border-zinc-600">AFS (Stok
-                                                Tersedia)</th>
+                                            <th class="border border-gray-300 px-4 py-3 dark:border-zinc-600">AFS (Stok Tersedia)</th>
                                             <th class="border border-gray-300 px-4 py-3 dark:border-zinc-600">Qty</th>
                                             <th class="border border-gray-300 px-4 py-3 dark:border-zinc-600">Harga
                                             </th>

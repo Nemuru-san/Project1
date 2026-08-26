@@ -560,7 +560,7 @@ class SalesInvoice extends Component
             return;
         }
         $salesmanId = auth()->user()?->salesman()->where('is_active', true)->value('id');
-        $ownsConverted = $order->salesCanvas && $order->salesCanvas->salesman_id === $salesmanId;
+        $ownsConverted = $order->salesman_id === $salesmanId;
         abort_unless($ownsConverted || $order->created_by === Auth::id(), 403);
     }
 
@@ -602,6 +602,7 @@ class SalesInvoice extends Component
             ->whereDoesntHave('salesInvoice')
             ->when(! auth()->user()?->isSuperAdmin(), fn (Builder $query) => $query->where(function (Builder $query) use ($salesmanId) {
                 $query->where('created_by', Auth::id())
+                    ->orWhere('salesman_id', $salesmanId ?? 0)
                     ->orWhereHas('salesCanvas', fn (Builder $canvas) => $canvas->where('salesman_id', $salesmanId ?? 0));
             }));
     }
@@ -613,6 +614,7 @@ class SalesInvoice extends Component
             ->with(['salesOrder', 'customer'])
             ->when(! auth()->user()?->isSuperAdmin(), fn (Builder $query) => $query->where(function (Builder $query) use ($salesmanId) {
                 $query->where('created_by', Auth::id())
+                    ->orWhereHas('salesOrder', fn (Builder $order) => $order->where('salesman_id', $salesmanId ?? 0))
                     ->orWhereHas('salesOrder.salesCanvas', fn (Builder $canvas) => $canvas->where('salesman_id', $salesmanId ?? 0));
             }))
             ->when($this->dateFrom, fn (Builder $query) => $query->whereDate('invoice_date', '>=', $this->dateFrom))

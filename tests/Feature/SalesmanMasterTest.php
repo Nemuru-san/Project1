@@ -1,18 +1,34 @@
 <?php
 
 use App\Livewire\Sales\SalesMaster\SalesMan;
-use App\Models\Customer;
-use App\Models\CustomerAddress;
 use App\Models\Role;
 use App\Models\Salesman as SalesmanModel;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
+it('positions the create and edit salesman modal at the top like other forms', function () {
+    $admin = User::factory()->create();
+    $this->actingAs($admin);
+
+    Livewire::test(SalesMan::class)
+        ->call('openCreate')
+        ->assertSet('showModal', true)
+        ->assertSeeHtml('items-start justify-center overflow-y-auto')
+        ->assertSeeHtml('max-h-[calc(100dvh-2rem)]')
+        ->assertSeeHtml('class="flex min-h-0 flex-1 flex-col"');
+
+    $salesman = SalesmanModel::create(['code' => 'SM-EDIT', 'name' => 'Salesman Edit']);
+
+    Livewire::test(SalesMan::class)
+        ->call('openEdit', $salesman->id)
+        ->assertSet('showModal', true)
+        ->assertSee('Ubah Salesman')
+        ->assertSeeHtml('items-start justify-center overflow-y-auto');
+});
+
 it('creates a salesman together with an ERP login and salesman role', function () {
     $admin = User::factory()->create();
-    $customer = Customer::factory()->create();
-    $address = CustomerAddress::factory()->for($customer)->create();
     $this->actingAs($admin);
 
     Livewire::test(SalesMan::class)
@@ -21,8 +37,6 @@ it('creates a salesman together with an ERP login and salesman role', function (
         ->set('login', 'budi.sales@example.test')
         ->set('password', 'password-sales')
         ->set('passwordConfirmation', 'password-sales')
-        ->set('defaultCustomerId', $customer->id)
-        ->set('defaultCustomerAddressId', $address->id)
         ->call('save')
         ->assertHasNoErrors()
         ->assertDispatched('toast');
@@ -34,8 +48,6 @@ it('creates a salesman together with an ERP login and salesman role', function (
         ->and($salesman->user->is($account))->toBeTrue()
         ->and($account->role->name)->toBe('Salesman')
         ->and(Hash::check('password-sales', $account->password))->toBeTrue()
-        ->and($salesman->defaultCustomer->is($customer))->toBeTrue()
-        ->and($salesman->defaultCustomerAddress->is($address))->toBeTrue()
         ->and($salesman->creator->is($admin))->toBeTrue();
 });
 
@@ -54,25 +66,6 @@ it('does not allow duplicate ERP login credentials', function () {
         ->assertHasErrors(['login' => 'unique']);
 
     expect(SalesmanModel::count())->toBe(0);
-});
-
-it('rejects a delivery address from a different customer', function () {
-    $admin = User::factory()->create();
-    $customer = Customer::factory()->create();
-    $otherCustomer = Customer::factory()->create();
-    $otherAddress = CustomerAddress::factory()->for($otherCustomer)->create();
-    $this->actingAs($admin);
-
-    Livewire::test(SalesMan::class)
-        ->set('code', 'SM-001')
-        ->set('name', 'Budi Santoso')
-        ->set('login', 'budi@example.test')
-        ->set('password', 'password-sales')
-        ->set('passwordConfirmation', 'password-sales')
-        ->set('defaultCustomerId', $customer->id)
-        ->set('defaultCustomerAddressId', $otherAddress->id)
-        ->call('save')
-        ->assertHasErrors(['defaultCustomerAddressId' => 'exists']);
 });
 
 it('updates soft deletes and restores a salesman', function () {

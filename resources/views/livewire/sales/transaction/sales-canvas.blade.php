@@ -275,15 +275,13 @@
                                                 {{ $salesman->name }}</option>
                                         @endforeach
                                     </select>
-                                    <p class="mt-1 text-xs text-gray-400">Pilih salesman yang menjalankan transaksi
-                                        ini.</p>
+                                    <p class="mt-1 text-xs text-gray-400">Pilih salesman yang menjalankan transaksi ini.</p>
                                 @else
                                     <input type="text"
                                         value="{{ $selectedSalesman ? $selectedSalesman->code . ' - ' . $selectedSalesman->name : '' }}"
                                         readonly
                                         class="block w-full cursor-not-allowed rounded-lg border border-gray-300 bg-gray-100 p-2.5 text-sm text-gray-900 dark:border-gray-600 dark:bg-zinc-700 dark:text-gray-400">
-                                    <p class="mt-1 text-xs text-gray-400">Otomatis mengikuti salesman yang sedang
-                                        login.</p>
+                                    <p class="mt-1 text-xs text-gray-400">Otomatis mengikuti salesman yang sedang login.</p>
                                 @endif
                                 @error('salesmanId')
                                     <p class="mt-1 text-xs text-red-500">{{ $message }}</p>

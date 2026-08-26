@@ -191,7 +191,7 @@ class SalesCanvas extends Component
         if (auth()->user()->isSuperAdmin()) {
             if ($salesman) {
                 $this->salesmanId = $salesman->id;
-                $this->applySalesmanDefaults($salesman);
+                $this->clearCustomerSelection();
             }
 
             $this->showModal = true;
@@ -206,7 +206,7 @@ class SalesCanvas extends Component
         }
 
         $this->salesmanId = $salesman->id;
-        $this->applySalesmanDefaults($salesman);
+        $this->clearCustomerSelection();
 
         $this->showModal = true;
     }
@@ -220,7 +220,7 @@ class SalesCanvas extends Component
         $salesman = Salesman::where('is_active', true)->find($this->salesmanId);
 
         if ($salesman) {
-            $this->applySalesmanDefaults($salesman);
+            $this->clearCustomerSelection();
         }
     }
 
@@ -681,10 +681,10 @@ class SalesCanvas extends Component
         }
     }
 
-    private function applySalesmanDefaults(Salesman $salesman): void
+    private function clearCustomerSelection(): void
     {
-        $this->customerId = $salesman->default_customer_id;
-        $this->customerAddressId = $salesman->default_customer_address_id;
+        $this->customerId = null;
+        $this->customerAddressId = null;
     }
 
     private function currentSalesman(): ?Salesman
