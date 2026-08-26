@@ -15,6 +15,7 @@ it('provides one global row-click interaction for every alpine table action menu
         ->toContain("context.row.classList.add('erp-table-row-active')")
         ->toContain("context.menu.style.setProperty('position', 'fixed', 'important')")
         ->toContain('const top = rowRect.bottom + 6')
+        ->toContain("window.Livewire.hook('morphed', () => scheduleActionMenuRefresh())")
         ->and($styles)
         ->toContain('tr.erp-table-row-active')
         ->toContain('.erp-action-menu-centered');

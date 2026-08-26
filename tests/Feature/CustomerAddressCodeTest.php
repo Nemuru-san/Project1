@@ -81,7 +81,7 @@ it('lets users select an active address code in the customer form', function () 
 
     Livewire::test(CustomerMaster::class)
         ->call('openCreate')
-        ->assertSeeHtml('wire:model="addresses.0.code"')
+        ->assertSeeHtml('wire:model.live="addresses.0.code"')
         ->assertSee('TOKO-BDG - Toko Bandung')
         ->assertDontSee('NONAKTIF');
 });

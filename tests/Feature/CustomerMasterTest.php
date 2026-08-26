@@ -208,6 +208,22 @@ it('requires users to select a master code for every customer address', function
     expect(Customer::count())->toBe(0);
 });
 
+it('shows the selected address code description in a readonly field', function () {
+    $this->actingAs(User::factory()->create());
+    AddressCode::create([
+        'code' => 'GUDANG-JKT',
+        'description' => 'Gudang Jakarta Utara',
+        'is_active' => true,
+    ]);
+
+    Livewire::test(CustomerMaster::class)
+        ->call('openCreate')
+        ->set('addresses.0.code', 'GUDANG-JKT')
+        ->assertSeeHtml('data-testid="address-code-description-0"')
+        ->assertSeeHtml('value="Gudang Jakarta Utara"')
+        ->assertSeeHtml('readonly');
+});
+
 it('rejects duplicate address codes within the same customer', function () {
     $this->actingAs(User::factory()->create());
     $form = validCustomerForm([

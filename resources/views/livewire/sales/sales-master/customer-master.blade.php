@@ -288,7 +288,7 @@
                                     <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
                                         <div>
                                             <label class="mb-1 block text-xs dark:text-gray-300">Kode Alamat <span class="text-red-500">*</span></label>
-                                            <select wire:model="addresses.{{ $index }}.code"
+                                            <select wire:model.live="addresses.{{ $index }}.code"
                                                 class="w-full rounded-lg border p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white">
                                                 <option value="">-- Pilih Kode Alamat --</option>
                                                 @foreach ($addressCodes as $addressCode)
@@ -296,6 +296,15 @@
                                                 @endforeach
                                             </select>
                                             @error("addresses.$index.code") <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                        </div>
+                                        <div>
+                                            <label class="mb-1 block text-xs dark:text-gray-300">Keterangan Kode Alamat</label>
+                                            <input type="text"
+                                                value="{{ $addressCodes->firstWhere('code', $address['code'])?->description ?? '' }}"
+                                                data-testid="address-code-description-{{ $index }}"
+                                                readonly
+                                                class="w-full cursor-not-allowed rounded-lg border bg-gray-100 p-2.5 text-sm text-gray-600 dark:border-gray-600 dark:bg-zinc-900 dark:text-gray-300"
+                                                placeholder="Keterangan kode alamat">
                                         </div>
                                         <div>
                                             <label class="mb-1 block text-xs dark:text-gray-300">Label <span class="text-gray-400">(opsional)</span></label>
