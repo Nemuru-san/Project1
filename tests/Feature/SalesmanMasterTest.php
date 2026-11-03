@@ -5,7 +5,6 @@ use App\Models\Role;
 use App\Models\Salesman as SalesmanModel;
 use App\Models\SalesmanTarget;
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 
 it('positions the create and edit salesman modal at the top like other forms', function () {
@@ -28,45 +27,66 @@ it('positions the create and edit salesman modal at the top like other forms', f
         ->assertSeeHtml('items-start justify-center overflow-y-auto');
 });
 
-it('creates a salesman together with an ERP login and salesman role', function () {
+it('creates a salesman linked to an existing ERP account without changing the account', function () {
     $admin = User::factory()->create();
+    $account = User::factory()->create(['name' => 'Budi Santoso', 'email' => 'budi.sales@example.test']);
+    $originalRoleId = $account->role_id;
+    $originalPassword = $account->password;
     $this->actingAs($admin);
 
     Livewire::test(SalesMan::class)
+        ->call('openCreate')
+        ->assertSee('budi.sales@example.test')
         ->set('code', 'sm-001')
-        ->set('name', 'Budi Santoso')
-        ->set('login', 'budi.sales@example.test')
-        ->set('password', 'password-sales')
-        ->set('passwordConfirmation', 'password-sales')
+        ->set('userId', $account->id)
+        ->assertSet('name', 'Budi Santoso')
         ->call('save')
         ->assertHasNoErrors()
         ->assertDispatched('toast');
 
     $salesman = SalesmanModel::sole();
-    $account = User::where('email', 'budi.sales@example.test')->sole();
 
     expect($salesman->code)->toBe('SM-001')
         ->and($salesman->user->is($account))->toBeTrue()
-        ->and($account->role->name)->toBe('Salesman')
-        ->and(Hash::check('password-sales', $account->password))->toBeTrue()
-        ->and($salesman->creator->is($admin))->toBeTrue();
+        ->and($account->fresh()->role_id)->toBe($originalRoleId)
+        ->and($account->fresh()->password)->toBe($originalPassword)
+        ->and($salesman->creator->is($admin))->toBeTrue()
+        ->and(User::count())->toBe(2);
 });
 
-it('does not allow duplicate ERP login credentials', function () {
+it('requires choosing an account', function () {
+    $this->actingAs(User::factory()->create());
+
+    Livewire::test(SalesMan::class)
+        ->set('code', 'SM-001')
+        ->set('name', 'Budi Santoso')
+        ->call('save')
+        ->assertHasErrors(['userId' => 'required']);
+
+    expect(SalesmanModel::count())->toBe(0);
+});
+
+it('allows only one salesman per account', function () {
     $admin = User::factory()->create();
-    User::factory()->create(['email' => 'sales@example.test']);
+    $account = User::factory()->create(['email' => 'sales@example.test']);
+    $trashedOwner = User::factory()->create(['email' => 'trashed.sales@example.test']);
+    SalesmanModel::create(['code' => 'SM-001', 'name' => 'Salesman Pertama', 'user_id' => $account->id]);
+    SalesmanModel::create(['code' => 'SM-OLD', 'name' => 'Salesman Lama', 'user_id' => $trashedOwner->id])->delete();
     $this->actingAs($admin);
 
     Livewire::test(SalesMan::class)
+        ->call('openCreate')
+        ->assertViewHas('availableAccounts', fn ($accounts) => $accounts->pluck('id')->sort()->values()->all() === [$admin->id])
         ->set('code', 'SM-002')
         ->set('name', 'Salesman Kedua')
-        ->set('login', 'sales@example.test')
-        ->set('password', 'password-sales')
-        ->set('passwordConfirmation', 'password-sales')
+        ->set('userId', $account->id)
         ->call('save')
-        ->assertHasErrors(['login' => 'unique']);
+        ->assertHasErrors(['userId' => 'unique'])
+        ->set('userId', $trashedOwner->id)
+        ->call('save')
+        ->assertHasErrors(['userId' => 'unique']);
 
-    expect(SalesmanModel::count())->toBe(0);
+    expect(SalesmanModel::withTrashed()->count())->toBe(2);
 });
 
 it('updates soft deletes and restores a salesman', function () {
@@ -87,8 +107,8 @@ it('updates soft deletes and restores a salesman', function () {
 
     Livewire::test(SalesMan::class)
         ->call('openEdit', $salesman->id)
+        ->assertSet('userId', $account->id)
         ->set('name', 'Nama Baru')
-        ->set('login', 'salesman.baru@example.test')
         ->call('save')
         ->assertHasNoErrors()
         ->call('confirmDelete', $salesman->id)
@@ -96,8 +116,8 @@ it('updates soft deletes and restores a salesman', function () {
 
     expect($salesman->fresh()->name)->toBe('Nama Baru')
         ->and($salesman->fresh()->trashed())->toBeTrue()
-        ->and($account->fresh()->name)->toBe('Nama Baru')
-        ->and($account->fresh()->email)->toBe('salesman.baru@example.test')
+        ->and($account->fresh()->name)->toBe('Nama Lama')
+        ->and($account->fresh()->email)->toBe('salesman@example.test')
         ->and($account->fresh()->password)->toBe($oldPassword)
         ->and($account->fresh()->trashed())->toBeTrue();
 
@@ -107,22 +127,6 @@ it('updates soft deletes and restores a salesman', function () {
 
     expect($salesman->fresh()->trashed())->toBeFalse()
         ->and($account->fresh()->trashed())->toBeFalse();
-});
-
-it('requires password confirmation when creating the ERP login', function () {
-    $this->actingAs(User::factory()->create());
-
-    Livewire::test(SalesMan::class)
-        ->set('code', 'SM-001')
-        ->set('name', 'Budi Santoso')
-        ->set('login', 'budi@example.test')
-        ->set('password', 'password-sales')
-        ->set('passwordConfirmation', 'berbeda-password')
-        ->call('save')
-        ->assertHasErrors(['password' => 'same']);
-
-    expect(SalesmanModel::count())->toBe(0)
-        ->and(User::where('email', 'budi@example.test')->exists())->toBeFalse();
 });
 
 it('disables and enables the ERP login together with salesman status', function () {

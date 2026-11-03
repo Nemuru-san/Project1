@@ -316,35 +316,18 @@
                         <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/30">
                             <h4 class="mb-3 text-sm font-semibold text-blue-900 dark:text-blue-200">Akun Login ERP</h4>
 
-                            <div class="space-y-4">
-                                <div>
-                                    <label class="mb-1 block text-sm font-medium dark:text-white">Email / Username <span class="text-red-500">*</span></label>
-                                    <input wire:model="login" type="text" autocomplete="username" placeholder="salesman@perusahaan.com"
-                                        class="w-full rounded-lg border border-gray-300 p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white">
-                                    @error('login') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                                </div>
-
-                                <div class="grid gap-4 sm:grid-cols-2">
-                                    <div>
-                                        <label class="mb-1 block text-sm font-medium dark:text-white">Password {{ $salesmanId ? '(opsional)' : '' }} <span class="text-red-500">{{ $salesmanId ? '' : '*' }}</span></label>
-                                        <input wire:model="password" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter"
-                                            class="w-full rounded-lg border border-gray-300 p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white">
-                                        @error('password') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                                    </div>
-
-                                    <div>
-                                        <label class="mb-1 block text-sm font-medium dark:text-white">Konfirmasi Password <span class="text-red-500">{{ $salesmanId ? '' : '*' }}</span></label>
-                                        <input wire:model="passwordConfirmation" type="password" autocomplete="new-password" placeholder="Ulangi password"
-                                            class="w-full rounded-lg border border-gray-300 p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white">
-                                        @error('passwordConfirmation') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
-                                    </div>
-                                </div>
-
-                                @if ($salesmanId)
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">Kosongkan password bila tidak ingin mengubahnya.</p>
-                                @else
-                                    <p class="text-xs text-gray-500 dark:text-gray-400">Akun otomatis dibuat dengan role Salesman saat data disimpan.</p>
-                                @endif
+                            <div>
+                                <label class="mb-1 block text-sm font-medium dark:text-white">Pilih Akun <span class="text-red-500">*</span></label>
+                                <select wire:model.live="userId" class="w-full rounded-lg border border-gray-300 p-2.5 text-sm dark:border-gray-600 dark:bg-zinc-700 dark:text-white">
+                                    <option value="">-- Pilih Akun --</option>
+                                    @foreach ($availableAccounts as $account)
+                                        <option value="{{ $account->id }}">{{ $account->name }} ({{ $account->email }}){{ $account->trashed() ? ' - nonaktif' : '' }}</option>
+                                    @endforeach
+                                </select>
+                                @error('userId') <p class="mt-1 text-xs text-red-500">{{ $message }}</p> @enderror
+                                <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                                    Hanya akun yang belum terdaftar sebagai salesman yang ditampilkan. Buat akun baru melalui menu Pengguna.
+                                </p>
                             </div>
                         </div>
 

@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Sales\SalesMaster;
 
-use App\Models\Role;
 use App\Models\SalesInvoice;
 use App\Models\Salesman as SalesmanModel;
 use App\Models\SalesmanFee;
@@ -13,7 +12,6 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -38,13 +36,7 @@ class SalesMan extends Component
 
     public string $name = '';
 
-    public ?int $loginUserId = null;
-
-    public string $login = '';
-
-    public string $password = '';
-
-    public string $passwordConfirmation = '';
+    public ?int $userId = null;
 
     public bool $isActive = true;
 
@@ -89,9 +81,15 @@ class SalesMan extends Component
         return [
             'code' => ['required', 'string', 'max:50', Rule::unique('salesmen', 'code')->ignore($this->salesmanId)],
             'name' => ['required', 'string', 'max:255'],
-            'login' => ['required', 'string', 'max:255', Rule::unique('users', 'email')->ignore($this->loginUserId)],
-            'password' => [$this->loginUserId ? 'nullable' : 'required', 'string', 'min:8', 'same:passwordConfirmation'],
-            'passwordConfirmation' => [$this->loginUserId ? 'nullable' : 'required', 'string'],
+            // Satu akun hanya boleh terhubung ke satu salesman (termasuk salesman yang terhapus).
+            'userId' => [
+                'required',
+                'integer',
+                Rule::exists('users', 'id')->where(fn ($query) => $query->where(
+                    fn ($query) => $query->whereNull('deleted_at')->orWhere('id', $this->currentAccountId()),
+                )),
+                Rule::unique('salesmen', 'user_id')->ignore($this->salesmanId),
+            ],
             'isActive' => ['boolean'],
         ];
     }
@@ -100,12 +98,9 @@ class SalesMan extends Component
         'code.required' => 'Kode tenaga penjual wajib diisi.',
         'code.unique' => 'Kode tenaga penjual sudah digunakan.',
         'name.required' => 'Nama tenaga penjual wajib diisi.',
-        'login.required' => 'Email atau nama pengguna untuk masuk wajib diisi.',
-        'login.unique' => 'Email atau nama pengguna untuk masuk sudah digunakan.',
-        'password.required' => 'Kata sandi untuk masuk wajib diisi.',
-        'password.min' => 'Kata sandi minimal 8 karakter.',
-        'password.same' => 'Konfirmasi kata sandi tidak sama.',
-        'passwordConfirmation.required' => 'Konfirmasi kata sandi wajib diisi.',
+        'userId.required' => 'Akun login ERP wajib dipilih.',
+        'userId.exists' => 'Akun login ERP tidak ditemukan atau sudah nonaktif.',
+        'userId.unique' => 'Akun ini sudah terdaftar sebagai salesman lain.',
     ];
 
     public function updatingSearch(): void
@@ -126,6 +121,13 @@ class SalesMan extends Component
     public function updatedTargetMonth(): void
     {
         $this->resetPage();
+    }
+
+    public function updatedUserId(): void
+    {
+        if ($this->userId && trim($this->name) === '') {
+            $this->name = (string) User::withTrashed()->whereKey($this->userId)->value('name');
+        }
     }
 
     public function sortBy(string $field): void
@@ -152,10 +154,7 @@ class SalesMan extends Component
         $this->salesmanId = $salesman->id;
         $this->code = $salesman->code;
         $this->name = $salesman->name;
-        $this->loginUserId = $salesman->user_id;
-        $this->login = $salesman->user?->email ?? '';
-        $this->password = '';
-        $this->passwordConfirmation = '';
+        $this->userId = $salesman->user_id;
         $this->isActive = $salesman->is_active;
         $this->resetErrorBag();
         $this->showModal = true;
@@ -282,26 +281,10 @@ class SalesMan extends Component
     {
         $this->code = strtoupper(trim($this->code));
         $this->name = trim($this->name);
-        $this->login = trim($this->login);
         $this->validate();
 
         $message = DB::transaction(function (): string {
-            $role = $this->salesmanRole();
-            $user = $this->loginUserId
-                ? User::withTrashed()->findOrFail($this->loginUserId)
-                : new User;
-
-            $user->fill([
-                'name' => $this->name,
-                'email' => $this->login,
-                'role_id' => $role->id,
-            ]);
-
-            if ($this->password !== '') {
-                $user->password = Hash::make($this->password);
-            }
-
-            $user->save();
+            $user = User::withTrashed()->findOrFail($this->userId);
 
             if ($this->isActive) {
                 $user->restore();
@@ -328,14 +311,14 @@ class SalesMan extends Component
 
                 $salesman->update($data);
 
-                return 'Salesman dan akun loginnya berhasil diperbarui.';
+                return 'Salesman berhasil diperbarui.';
             }
 
             $data['created_by'] = Auth::id();
             $data['activity_checkpoint_at'] = now();
             SalesmanModel::create($data);
 
-            return 'Salesman dan akun login ERP berhasil dibuat.';
+            return 'Salesman berhasil ditambahkan.';
         });
 
         $this->showModal = false;
@@ -393,10 +376,7 @@ class SalesMan extends Component
             'salesmanId',
             'code',
             'name',
-            'loginUserId',
-            'login',
-            'password',
-            'passwordConfirmation',
+            'userId',
         ]);
         $this->isActive = true;
         $this->resetErrorBag();
@@ -443,38 +423,41 @@ class SalesMan extends Component
 
         return view('livewire.sales.sales-master.sales-man', [
             'salesmen' => $salesmen,
+            'availableAccounts' => $this->showModal ? $this->availableAccounts() : collect(),
             'currentDefaultFeePercent' => app(SalesmanFeeService::class)->defaultPercent(),
         ]);
     }
 
-    private function salesmanRole(): Role
+    /**
+     * Akun yang bisa dipilih: akun aktif yang belum terhubung ke salesman mana pun,
+     * ditambah akun milik salesman yang sedang diubah.
+     */
+    private function availableAccounts()
     {
-        $defaultPermissions = [
-            'dashboard',
-            'sales.master.customer',
-            'sales.transaction.salesCanvas',
-            'sales.transaction.salesPreOrder',
-            'sales.transaction.salesOrder',
-            'sales.transaction.delivery-order',
-            'sales.transaction.sales-invoice',
-        ];
+        return User::withTrashed()
+            ->where(fn ($query) => $this->whereSelectableAccount($query))
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'deleted_at']);
+    }
 
-        $role = Role::withTrashed()->where('name', 'Salesman')->first();
+    private function currentAccountId(): ?int
+    {
+        return $this->salesmanId
+            ? SalesmanModel::withTrashed()->whereKey($this->salesmanId)->value('user_id')
+            : null;
+    }
 
-        if ($role) {
-            $role->restore();
-            $role->permissions = array_values(array_unique([
-                ...($role->permissions ?? []),
-                ...$defaultPermissions,
-            ]));
-            $role->save();
+    private function whereSelectableAccount($query)
+    {
+        $currentUserId = $this->currentAccountId();
 
-            return $role;
-        }
+        return $query->where(function ($query) use ($currentUserId) {
+            $query->whereNull('deleted_at')
+                ->whereNotIn('id', SalesmanModel::withTrashed()->whereNotNull('user_id')->select('user_id'));
 
-        return Role::create([
-            'name' => 'Salesman',
-            'permissions' => $defaultPermissions,
-        ]);
+            if ($currentUserId) {
+                $query->orWhere('id', $currentUserId);
+            }
+        });
     }
 }
