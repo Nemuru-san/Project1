@@ -183,6 +183,30 @@ it('menandai PO Partial Paid ketika pembayaran belum menutup nilai PO', function
         'user_id' => $user->id, 'total_price' => 2000000, 'tax' => false, 'ppn' => 0,
         'gross' => 2000000, 'nett' => 2000000, 'status' => PurchaseOrder::STATUS_PARTIALLY_RECEIVED,
     ]);
+
+    // 200 pcs @10.000; baru 40 pcs yang diterima dan difakturkan.
+    $category = ProductCategory::create(['code' => 'CAT-004', 'name' => 'Kategori']);
+    $unit = ProductUnit::create(['code' => 'PCS-004', 'name' => 'Pcs']);
+    $product = Product::create(['name' => 'Produk', 'sku' => 'SKU-004', 'category_id' => $category->id, 'created_by' => (string) $user->id]);
+    $price = ProductPrice::create(['product_id' => $product->id, 'unit_id' => $unit->id, 'conversion' => 1, 'price' => 10000]);
+    $warehouse = Warehouse::create(['name' => 'WH-004', 'desc' => 'Gudang', 'address' => 'X']);
+    $purchaseOrderItem = $purchaseOrder->items()->create([
+        'product_id' => $product->id, 'price_id' => $price->id, 'unit_id' => $unit->id, 'qty' => 200,
+        'price' => 10000, 'conversion' => 1, 'qty_base' => 200, 'total_harga' => 2000000, 'disc' => 0,
+    ]);
+    $receive = function (string $code, int $qty) use ($purchaseOrder, $purchaseOrderItem, $supplier, $product, $warehouse, $unit, $user) {
+        $goodsReceive = GoodsReceive::create([
+            'code' => $code, 'date' => now()->toDateString(), 'supplier_id' => $supplier->id,
+            'purchase_order_id' => $purchaseOrder->id, 'status' => GoodsReceive::STATUS_INVOICED, 'created_by' => $user->id,
+        ]);
+        $goodsReceive->items()->create([
+            'purchase_order_item_id' => $purchaseOrderItem->id, 'product_id' => $product->id,
+            'warehouse_id' => $warehouse->id, 'unit_id' => $unit->id, 'conversion' => 1,
+            'qty_order' => 200, 'qty_received' => $qty, 'qty_outstanding' => 200 - $qty, 'qty_base' => $qty,
+        ]);
+    };
+    $receive('GR-004', 40);
+
     $invoice = PurchaseInvoice::create([
         'code' => 'PIV-004', 'date' => now()->toDateString(), 'supplier_id' => $supplier->id,
         'purchase_order_id' => $purchaseOrder->id, 'sub_total' => 400000, 'grand_total' => 400000,
@@ -204,7 +228,8 @@ it('menandai PO Partial Paid ketika pembayaran belum menutup nilai PO', function
     expect($invoice->fresh()->payment_status)->toBe(PurchaseInvoice::PAYMENT_PAID)
         ->and($purchaseOrder->fresh()->status)->toBe(PurchaseOrder::STATUS_PARTIAL_PAID);
 
-    // Faktur kedua melunasi sisa PO -> baru PO berstatus Paid.
+    // Sisa 160 pcs diterima dan faktur kedua melunasinya -> baru PO berstatus Paid.
+    $receive('GR-005', 160);
     $second = PurchaseInvoice::create([
         'code' => 'PIV-005', 'date' => now()->toDateString(), 'supplier_id' => $supplier->id,
         'purchase_order_id' => $purchaseOrder->id, 'sub_total' => 1600000, 'grand_total' => 1600000,

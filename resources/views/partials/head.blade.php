@@ -22,5 +22,8 @@
     }
 </style>
 
+<!-- QZ Tray for direct printer integration -->
+<script src="{{ asset('qz-tray.js') }}"></script>
+
 @vite(['resources/css/app.css', 'resources/js/app.js'])
 @fluxAppearance

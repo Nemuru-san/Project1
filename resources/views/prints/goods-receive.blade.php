@@ -153,9 +153,10 @@
     </style>
 </head>
 
-<body onload="window.print()">
+<body>
 
-    <button class="no-print" onclick="window.print()">Cetak</button>
+    <button class="no-print" onclick="printWithQZTray()">Cetak (QZ Tray)</button>
+    <button class="no-print" onclick="window.print()">Cetak via Browser</button>
 
     <div class="page">
         <div class="content">
@@ -229,6 +230,7 @@
         </div>
     </div>
 
+    @include('prints.partials.qz-tray-script')
 </body>
 
 </html>

@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-BSo2lynW.css",
+    "file": "assets/app-DgKsUcex.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -9,9 +9,18 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-BeWZggkn.js",
+    "file": "assets/app-DekvWwfh.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/js/utils/qz-tray.js"
+    ]
+  },
+  "resources/js/utils/qz-tray.js": {
+    "file": "assets/qz-tray-CBN0XmrP.js",
+    "name": "qz-tray",
+    "src": "resources/js/utils/qz-tray.js",
+    "isDynamicEntry": true
   }
 }

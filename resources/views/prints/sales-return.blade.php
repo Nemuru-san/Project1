@@ -79,7 +79,9 @@
     </style>
 </head>
 
-<body><button onclick="window.print()">Cetak</button>
+<body>
+    <button onclick="printWithQZTray()">Cetak (QZ Tray)</button>
+    <button onclick="window.print()" style="background: #666; color: #fff;">Cetak via Browser</button>
     <h1>RETUR PENJUALAN</h1>
     <div class="meta">
         <div><b>Nomor:</b> {{ $return->return_no }}</div>
@@ -114,6 +116,7 @@
         </tbody>
     </table>
     <p><b>Catatan:</b> {{ $return->notes ?: '-' }}</p>
+    @include('prints.partials.qz-tray-script')
 </body>
 
 </html>

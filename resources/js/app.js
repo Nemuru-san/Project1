@@ -1,3 +1,6 @@
+// Initialize QZ Tray utilities after library is loaded
+import('./utils/qz-tray.js').catch(err => console.error('Failed to load QZ Tray utilities:', err));
+
 const actionMenuContext = (row) => {
     if (! row) {
         return null;

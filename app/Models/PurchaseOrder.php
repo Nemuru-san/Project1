@@ -199,37 +199,63 @@ class PurchaseOrder extends Model
     /**
      * Hitung ulang status pembayaran PO dari seluruh fakturnya.
      *
-     * Satu PO bisa punya beberapa faktur (penerimaan bertahap), jadi lunas berarti
-     * total yang dibayar sudah menutup nilai PO, bukan sekadar satu faktur lunas.
+     * Lunas berarti tagihan PO sudah selesai, bukan total bayar >= nilai PO, karena
+     * nilai yang ditagih bisa lebih kecil dari PO (PO ditutup atau dikurangi retur):
+     * tidak ada lagi barang yang ditunggu, semua GR sudah difakturkan, dan semua
+     * faktur aktif sudah lunas.
      */
     public function refreshPaymentStatus(): void
     {
-        $paidAmount = (int) $this->purchaseInvoices()->sum('paid_amount');
+        if (in_array($this->status, [self::STATUS_DRAFT, self::STATUS_CANCELLED], true)) {
+            return;
+        }
 
-        // Belum ada pembayaran: status penerimaan dibiarkan apa adanya, kecuali PO
-        // masih berstatus bayar karena pembayarannya baru saja dibatalkan.
-        if ($paidAmount <= 0) {
-            if (in_array($this->status, [self::STATUS_PAID, self::STATUS_PARTIAL_PAID], true)) {
-                $receivedQty = $this->receivedQty();
-
-                $this->update([
-                    'status' => match (true) {
-                        $receivedQty <= 0 => self::STATUS_APPROVED,
-                        $receivedQty >= $this->orderedQty() => self::STATUS_RECEIVED,
-                        default => self::STATUS_PARTIALLY_RECEIVED,
-                    },
-                ]);
-            }
+        if ($this->isFullyBilledAndPaid()) {
+            $this->update(['status' => self::STATUS_PAID]);
 
             return;
         }
 
-        $orderTotal = (int) ($this->nett ?: $this->total_price);
+        if ((int) $this->purchaseInvoices()->sum('paid_amount') > 0) {
+            $this->update(['status' => self::STATUS_PARTIAL_PAID]);
 
-        $this->update([
-            'status' => $orderTotal > 0 && $paidAmount >= $orderTotal
-                ? self::STATUS_PAID
-                : self::STATUS_PARTIAL_PAID,
-        ]);
+            return;
+        }
+
+        // Belum ada pembayaran: status penerimaan dibiarkan apa adanya, kecuali PO
+        // masih berstatus bayar karena pembayarannya baru saja dibatalkan.
+        if (in_array($this->status, [self::STATUS_PAID, self::STATUS_PARTIAL_PAID], true)) {
+            $receivedQty = $this->receivedQty();
+
+            $this->update([
+                'status' => match (true) {
+                    $receivedQty <= 0 => self::STATUS_APPROVED,
+                    $receivedQty >= $this->orderedQty() => self::STATUS_RECEIVED,
+                    default => self::STATUS_PARTIALLY_RECEIVED,
+                },
+            ]);
+        }
+    }
+
+    private function isFullyBilledAndPaid(): bool
+    {
+        $hasOutstandingReceipt = ! $this->isClosed() && $this->receivedQty() < $this->orderedQty();
+
+        if ($hasOutstandingReceipt) {
+            return false;
+        }
+
+        $hasUninvoicedReceipt = $this->goodsReceives()
+            ->whereIn('status', [GoodsReceive::STATUS_DRAFT, GoodsReceive::STATUS_RECEIVED])
+            ->exists();
+
+        if ($hasUninvoicedReceipt) {
+            return false;
+        }
+
+        $invoices = $this->purchaseInvoices();
+
+        return $invoices->exists()
+            && ! $invoices->where('payment_status', '!=', PurchaseInvoice::PAYMENT_PAID)->exists();
     }
 }

@@ -39,7 +39,8 @@
 
 <body>
     <div class="toolbar">
-        <button type="button" onclick="window.print()">Cetak</button>
+        <button type="button" onclick="printWithQZTray({ closeAfter: false, cpi: 12 })">Cetak (QZ Tray)</button>
+        <button type="button" onclick="window.print()" style="background: #999;">Cetak via Browser</button>
         <a href="{{ request()->fullUrlWithQuery(['format' => 'csv']) }}">Unduh Excel (CSV)</a>
     </div>
 
@@ -98,6 +99,7 @@
     @if ($autoPrint)
         <script>window.addEventListener('load', () => window.print());</script>
     @endif
+    @include('prints.partials.qz-tray-script')
 </body>
 
 </html>

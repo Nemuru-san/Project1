@@ -575,6 +575,9 @@ class PurchaseOrder extends Component
             'close_note' => $this->closeNote ?: null,
         ]);
 
+        // Sisa barang tidak lagi ditunggu, jadi PO bisa langsung lunas jika fakturnya sudah dibayar.
+        $purchaseOrder->refreshPaymentStatus();
+
         $this->cancelClose();
 
         if ($this->selectedPO?->id === $purchaseOrder->id) {

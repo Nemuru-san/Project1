@@ -90,7 +90,9 @@
     </style>
 </head>
 
-<body><button onclick="window.print()">Cetak</button>
+<body>
+    <button onclick="printWithQZTray()">Cetak (QZ Tray)</button>
+    <button onclick="window.print()" style="background: #666; color: #fff;">Cetak via Browser</button>
     <h1>FAKTUR RETUR PENJUALAN</h1>
     <div class="meta">
         <div><b>Nomor Kredit:</b> {{ $invoice->credit_note_no }}</div>
@@ -125,6 +127,7 @@
         <div><span>PPN</span><b>Rp {{ number_format($invoice->tax_amount, 0, ',', '.') }}</b></div>
         <div><span>Total Kredit</span><b>Rp {{ number_format($invoice->grand_total, 0, ',', '.') }}</b></div>
     </div>
+    @include('prints.partials.qz-tray-script')
 </body>
 
 </html>

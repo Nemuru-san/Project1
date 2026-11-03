@@ -29,6 +29,7 @@
         text-decoration: none;
     }
     .toolbar .primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .toolbar .secondary { background: #6b7280; border-color: #6b7280; color: #fff; }
     .sheet {
         max-width: 9.5in;
         margin: 0 auto;

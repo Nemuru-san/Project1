@@ -191,6 +191,7 @@ class PurchaseReturnInvoice extends Component
                 'payment_status' => $remaining === 0 ? PurchaseInvoice::PAYMENT_PAID : ((int) $purchaseInvoice->paid_amount > 0 ? PurchaseInvoice::PAYMENT_PARTIAL_PAID : PurchaseInvoice::PAYMENT_UNPAID),
             ]);
             $returnInvoice->update(['status' => ReturnInvoice::STATUS_POSTED, 'posted_at' => now(), 'posted_by' => Auth::id()]);
+            $purchaseInvoice->purchaseOrder?->refreshPaymentStatus();
             $this->createJournal($returnInvoice);
         });
 
@@ -264,6 +265,7 @@ class PurchaseReturnInvoice extends Component
                             ? PurchaseInvoice::PAYMENT_UNPAID
                             : ($remaining > 0 ? PurchaseInvoice::PAYMENT_PARTIAL_PAID : PurchaseInvoice::PAYMENT_PAID),
                     ]);
+                    $purchaseInvoice->purchaseOrder?->refreshPaymentStatus();
                 }
                 JournalEntry::where('source_type', JournalEntry::SOURCE_PURCHASE_RETURN_INVOICE)
                     ->where('source_id', $returnInvoice->id)

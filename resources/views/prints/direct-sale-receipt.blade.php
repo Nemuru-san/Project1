@@ -38,7 +38,8 @@
 </head>
 <body>
     <div class="toolbar">
-        <button onclick="window.print()">Cetak</button>
+        <button onclick="printWithQZTray({ escpos: true, width: 42 })">Cetak (QZ Tray)</button>
+        <button style="background: #666; color: #fff;" onclick="window.print()">Cetak via Browser</button>
         <button onclick="window.close()">Tutup</button>
     </div>
 
@@ -95,5 +96,6 @@
     @if($autoPrint)
         <script>window.addEventListener('load', () => window.print());</script>
     @endif
+    @include('prints.partials.qz-tray-script')
 </body>
 </html>
