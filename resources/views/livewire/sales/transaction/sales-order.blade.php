@@ -98,7 +98,14 @@
                                                     class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-purple-600 hover:bg-purple-600 hover:text-white dark:text-purple-300">
                                                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2m-12-4h12v8H6v-8Z" />
-                                                    </svg>Print Thermal
+                                                    </svg>Cetak Struk
+                                                </a></li>
+                                            @elseif($order->order_type !== 'direct')
+                                                <li><a href="{{ route('sales.transaction.salesOrder.print', $order->id) }}" target="_blank" @click="open=false"
+                                                    class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-purple-600 hover:bg-purple-600 hover:text-white dark:text-purple-300">
+                                                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2m-12-4h12v8H6v-8Z" />
+                                                    </svg>Cetak SO
                                                 </a></li>
                                             @endif
                                             @if ($order->status === 'draft' && $order->order_type !== 'direct' && auth()->user()?->canPerform('sales.transaction.salesOrder', 'verify'))
@@ -870,6 +877,28 @@
                         class="cursor-pointer rounded-lg bg-emerald-600 px-4 py-2 text-white hover:bg-emerald-700 disabled:opacity-50"><span
                             wire:loading.remove wire:target="processCheckout">Checkout & Proses</span><span wire:loading
                             wire:target="processCheckout">Memproses...</span></button></div>
+            </div>
+        </div>
+    @endif
+    @if ($receiptOrderId)
+        <div class="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4">
+            <div class="w-full max-w-sm rounded-2xl bg-white p-6 text-center dark:bg-zinc-800">
+                <div class="mx-auto mb-3 w-fit rounded-full bg-emerald-100 p-3 dark:bg-emerald-900/40"><svg
+                        class="h-6 w-6 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m5 13 4 4L19 7" />
+                    </svg></div>
+                <h3 class="text-lg font-semibold dark:text-white">Checkout Berhasil</h3>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Faktur {{ $receiptInvoiceNo }}</p>
+                <p class="mt-1 text-sm font-medium {{ $receiptRemaining > 0 ? 'text-amber-600' : 'text-emerald-600' }}">
+                    {{ $receiptRemaining > 0 ? 'Sisa tagihan Rp '.number_format($receiptRemaining, 0, ',', '.') : 'LUNAS' }}</p>
+                <div class="mt-6 flex justify-center gap-3">
+                    <button wire:click="closeReceipt" type="button" class="rounded-lg border px-4 py-2 dark:border-zinc-600 dark:text-white">Tutup</button>
+                    <a href="{{ route('sales.transaction.salesOrder.thermal-print', $receiptOrderId) }}" target="_blank"
+                        class="inline-flex items-center gap-2 rounded-lg bg-purple-600 px-4 py-2 text-white hover:bg-purple-700"><svg
+                            class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2m-12-4h12v8H6v-8Z" />
+                        </svg>Cetak Struk</a>
+                </div>
             </div>
         </div>
     @endif

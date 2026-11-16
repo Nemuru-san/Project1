@@ -56,6 +56,15 @@ class SalesOrder extends Model
         ];
     }
 
+    /** SO biasa (bukan Penjualan Langsung) untuk dicetak di dot-matrix LX-310. */
+    public static function forPrint(int|string $id): self
+    {
+        return static::with([
+            'customer.primaryAddress', 'customerAddress', 'salesman', 'creator', 'preOrder', 'salesCanvas',
+            'items.product', 'items.unit',
+        ])->where('order_type', '!=', 'direct')->findOrFail($id);
+    }
+
     public static function forThermalPrint(int|string $id): self
     {
         return static::with([

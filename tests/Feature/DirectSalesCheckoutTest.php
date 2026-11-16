@@ -82,7 +82,14 @@ it('scans products and completes a fully paid direct sale in one checkout', func
         ->set('bankAccountId', $data['cashAccount']->id)
         ->call('checkout')
         ->assertHasNoErrors()
-        ->assertDispatched('toast', type: 'success');
+        ->assertDispatched('toast', type: 'success')
+        // Tidak langsung mencetak: muncul tombol Cetak Struk ke halaman struk thermal.
+        ->assertSet('receiptOrderId', SalesOrder::sole()->id)
+        ->assertSee('Checkout Berhasil')
+        ->assertSee('Cetak Struk')
+        ->assertSeeHtml(route('sales.transaction.salesOrder.thermal-print', SalesOrder::sole()->id))
+        ->call('closeReceipt')
+        ->assertSet('receiptOrderId', null);
 
     $order = SalesOrder::sole();
     $invoice = SalesInvoice::with('items')->sole();
@@ -116,7 +123,41 @@ it('scans products and completes a fully paid direct sale in one checkout', func
         ->assertSee($invoice->invoice_no)
         ->assertSee('Barang Scan A')
         ->assertSee('LUNAS')
-        ->assertSee('size: 80mm auto', false);
+        ->assertSee('size: 80mm auto', false)
+        ->assertSee('printWithQZTray({ escpos: true, width: 42 })', false)
+        ->assertDontSee("addEventListener('load', () => window.print())", false);
+
+    // SO Langsung memakai struk thermal, bukan cetak SO LX-310.
+    $this->get(route('sales.transaction.salesOrder.print', $order))->assertNotFound();
+});
+
+it('prints a regular sales order on the LX-310 layout', function () {
+    $data = directSalesFixture();
+    $this->actingAs($data['user']);
+
+    $order = SalesOrder::create([
+        'order_no' => 'SO-M-PRINT-1', 'date' => now()->toDateString(), 'order_type' => 'regular',
+        'customer_id' => $data['customer']->id, 'subtotal' => 20000, 'discount_total' => 0, 'tax_amount' => 0,
+        'grand_total' => 20000, 'dp_amount' => 0, 'amount_due' => 20000, 'status' => 'draft', 'created_by' => $data['user']->id,
+    ]);
+    $order->items()->create([
+        'product_id' => $data['productA']->id, 'warehouse_id' => $data['warehouse']->id, 'unit_id' => $data['productA']->base_unit_id,
+        'qty' => 2, 'conversion' => 1, 'unit_price' => 10000, 'discount_amount' => 0, 'line_total' => 20000,
+    ]);
+
+    Livewire::test(SalesOrderComponent::class)
+        ->assertSee('Cetak SO')
+        ->assertSeeHtml(route('sales.transaction.salesOrder.print', $order));
+
+    $this->get(route('sales.transaction.salesOrder.print', $order))
+        ->assertOk()
+        ->assertSee('SALES ORDER')
+        ->assertSee('SO-M-PRINT-1')
+        ->assertSee('BARANG SCAN A')
+        ->assertSee('DRAF - BELUM DIKONFIRMASI')
+        ->assertSee('printWithQZTray()', false);
+
+    $this->get(route('sales.transaction.salesOrder.thermal-print', $order))->assertNotFound();
 });
 
 it('posts a partial payment and leaves the remainder as customer receivable', function () {

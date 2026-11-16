@@ -60,6 +60,13 @@ class SalesOrder extends Component
 
     public bool $showCheckoutModal = false;
 
+    /** SO Langsung yang baru selesai checkout: menampilkan tombol Cetak Struk (thermal). */
+    public ?int $receiptOrderId = null;
+
+    public string $receiptInvoiceNo = '';
+
+    public int $receiptRemaining = 0;
+
     public ?SalesOrderModel $selectedOrder = null;
 
     public string $sourceType = 'manual';
@@ -540,10 +547,24 @@ class SalesOrder extends Component
             (int) Auth::id(),
         );
 
-        $invoiceNo = $result['invoice']->invoice_no;
-        $remaining = (int) $result['invoice']->fresh()->amount_due;
         $this->closeCheckout();
-        $this->dispatch('toast', message: "Checkout berhasil. Faktur {$invoiceNo}, sisa tagihan Rp ".number_format($remaining, 0, ',', '.'), type: 'success');
+        $this->showReceipt($order->id, $result['invoice']);
+    }
+
+    /**
+     * Setelah checkout: tampilkan ringkasan + tombol Cetak Struk (tidak langsung mencetak).
+     */
+    private function showReceipt(int $orderId, $invoice): void
+    {
+        $this->receiptOrderId = $orderId;
+        $this->receiptInvoiceNo = $invoice->invoice_no;
+        $this->receiptRemaining = (int) $invoice->fresh()->amount_due;
+        $this->dispatch('toast', message: "Checkout berhasil. Faktur {$this->receiptInvoiceNo}, sisa tagihan Rp ".number_format($this->receiptRemaining, 0, ',', '.'), type: 'success');
+    }
+
+    public function closeReceipt(): void
+    {
+        $this->reset(['receiptOrderId', 'receiptInvoiceNo', 'receiptRemaining']);
     }
 
     /**
@@ -716,10 +737,8 @@ class SalesOrder extends Component
                 $this->paymentMethod,
                 (int) Auth::id(),
             );
-            $invoiceNo = $result['invoice']->invoice_no;
-            $remaining = (int) $result['invoice']->fresh()->amount_due;
             $this->resetForm();
-            $this->dispatch('toast', message: "Checkout berhasil. Faktur {$invoiceNo}, sisa tagihan Rp ".number_format($remaining, 0, ',', '.'), type: 'success');
+            $this->showReceipt($savedOrder->id, $result['invoice']);
 
             return;
         }

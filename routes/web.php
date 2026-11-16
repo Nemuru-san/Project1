@@ -202,8 +202,18 @@ Route::middleware(['auth', 'verified', 'module'])->group(function () {
         abort_unless($order->isAccessibleBy(auth()->user()), 403);
         abort_unless($order->status === SalesOrder::STATUS_SHIPPED && $order->salesInvoice, 422);
 
-        return view('prints.direct-sale-receipt', compact('order') + ['autoPrint' => true]);
+        // Tidak memanggil print browser otomatis: dialog browser memakai printer default (bisa LX-310).
+        // Struk dicetak lewat tombol QZ Tray (ESC/POS thermal).
+        return view('prints.direct-sale-receipt', compact('order') + ['autoPrint' => false]);
     })->name('sales.transaction.salesOrder.thermal-print');
+
+    // SO biasa dicetak ke dot-matrix LX-310.
+    Route::get('sales/transaction/salesOrder/{id}/print', function ($id) {
+        $order = SalesOrder::forPrint($id);
+        abort_unless($order->isAccessibleBy(auth()->user()), 403);
+
+        return view('prints.sales-order', compact('order'));
+    })->name('sales.transaction.salesOrder.print');
 
     Route::get('sales/transaction/deliveryOrder', function () {
         return view('pages.sales.salesTransaction.deliveryOrder');

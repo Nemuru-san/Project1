@@ -379,13 +379,22 @@ function previewQZText(options = {}) {
     document.body.appendChild(overlay);
 }
 
+const QZ_DOT_MATRIX = /LX-?310/i;
+const QZ_THERMAL = /thermal|receipt|POS|TM-|XP-|RP-?\d|58\s?mm|80\s?mm/i;
+
 async function findQZPrinter(printerName, escpos) {
     if (printerName) return printerName;
-    if (!escpos) {
-        const printers = await qz.printers.find().catch(() => []);
-        const lx = printers.find((p) => /LX-?310/i.test(p));
-        if (lx) return lx;
+    const printers = await qz.printers.find().catch(() => []);
+    if (escpos) {
+        // Struk thermal: cari printer thermal, jangan pernah ke dot-matrix LX-310.
+        const thermal = printers.find((p) => QZ_THERMAL.test(p) && !QZ_DOT_MATRIX.test(p));
+        if (thermal) return thermal;
+        const fallback = await qz.printers.getDefault().catch(() => null);
+        if (fallback && !QZ_DOT_MATRIX.test(fallback)) return fallback;
+        throw new Error('Printer thermal tidak ditemukan. Pasang printer struk (nama mengandung POS / Thermal / Receipt) atau jadikan printer default.');
     }
+    const lx = printers.find((p) => QZ_DOT_MATRIX.test(p));
+    if (lx) return lx;
     let printer = await qz.printers.getDefault().catch(() => null);
     if (!printer) {
         const printers = await qz.printers.find();
