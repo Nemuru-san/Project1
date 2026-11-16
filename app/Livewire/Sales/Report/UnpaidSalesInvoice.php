@@ -57,7 +57,7 @@ class UnpaidSalesInvoice extends Component
     {
         return SalesInvoice::query()
             ->with(['customer', 'salesOrder'])
-            ->where('status', SalesInvoice::STATUS_CONFIRMED)
+            ->whereIn('status', SalesInvoice::POSTED_STATUSES)
             ->where('amount_due', '>', 0)
             ->when($this->search, function (Builder $query) {
                 $search = '%'.$this->search.'%';

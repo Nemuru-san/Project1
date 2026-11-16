@@ -1,122 +1,68 @@
 # QZ Tray Setup Guide
 
-## Instalasi & Setup
+QZ Tray adalah aplikasi desktop yang membuat browser bisa mencetak langsung ke printer, tanpa dialog print.
 
-### 1. Install Dependencies
+## Cara kerja cetak
+
+Semua halaman print (`resources/views/prints/*`) memuat [`prints/partials/qz-tray-script.blade.php`](resources/views/prints/partials/qz-tray-script.blade.php).
+Skrip itu **tidak** mengirim HTML ke QZ. Halaman diubah jadi teks lebar tetap lalu dikirim sebagai perintah
+RAW ESC/P ke printer dot-matrix (LX-310), jadi printer memakai font bawaannya sendiri dan hasilnya tajam.
+
+- Printer: otomatis pilih printer bernama `LX-310` bila ada, kalau tidak pakai printer default.
+- Kepadatan huruf: `printWithQZTray({ cpi: 10 | 12 | 17 })` → 78 / 94 / 134 kolom.
+- Panjang lembar continuous form: `pageLines` (default 33 baris = 14 cm).
+- Struk thermal: `printWithQZTray({ escpos: true, width: 42 })` (80 mm, potong kertas otomatis).
+- Tombol **Preview Teks** menampilkan teks persis seperti yang dikirim ke printer.
+- Bila QZ gagal, otomatis jatuh ke cetak browser (`window.print()`).
+
+## Instalasi
+
+### 1. Server: buat sertifikat penandatangan (sekali saja)
+
 ```bash
-npm install
+php artisan qz:generate-certificate
 ```
 
-### 2. Download & Install QZ Tray
-QZ Tray adalah aplikasi desktop yang memungkinkan printing langsung ke printer.
+Ini membuat:
 
-Download dari: https://qz.io/downloads/
+- `storage/app/private/qz/private-key.pem`: **rahasia**, tidak ikut git, jangan dibagikan.
+- `storage/app/private/qz/digital-certificate.txt`: sertifikat publik.
 
-Pilih versi sesuai OS Anda (Windows, macOS, atau Linux) dan install.
+Setiap permintaan cetak ditandatangani server (`POST /qz/sign`, SHA512) dan sertifikatnya diambil dari
+`GET /qz/certificate`. Keduanya hanya untuk user yang sudah login.
 
-### 3. Konfigurasi
+Lokasi file bisa diganti lewat `.env`: `QZ_CERTIFICATE_PATH`, `QZ_PRIVATE_KEY_PATH`, `QZ_PRIVATE_KEY_PASSPHRASE`.
+Untuk membuat ulang: `php artisan qz:generate-certificate --force` (lalu ganti `override.crt` di semua PC).
 
-Tidak ada konfigurasi khusus. QZ Tray akan berjalan di background dan mendengarkan koneksi dari aplikasi web.
+Bila sertifikat belum dibuat, cetak tetap berjalan tanpa tanda tangan (QZ akan menampilkan dialog "Untrusted website").
 
-## Penggunaan
+### 2. Setiap PC yang mencetak
 
-### Di Print View (Blade Template)
-
-Toolbar button sudah di-update dengan QZ Tray support:
-
-```html
-<div class="toolbar">
-    <button class="primary" @click="printWithQZ()">Cetak Invoice (QZ Tray)</button>
-    <button class="secondary" onclick="window.print()">Cetak via Browser</button>
-    <button onclick="window.close()">Tutup</button>
-</div>
-```
-
-### Di Livewire Component
-
-Gunakan Blade component `qz-print-button`:
-
-```blade
-<x-qz-print-button variant="primary" copies="1">
-    Cetak dengan QZ Tray
-</x-qz-print-button>
-```
-
-### JavaScript API
-
-Di file JavaScript, gunakan global `window.QZTray`:
-
-```javascript
-// Print HTML content
-await window.QZTray.printHTML(htmlContent, {
-    printerName: 'Printer Name', // optional
-    copies: 1,
-    landscape: false,
-    margins: { top: 0, right: 0, bottom: 0, left: 0 }
-});
-
-// Print from URL
-await window.QZTray.printURL(url, {
-    printerName: 'Printer Name',
-    copies: 1
-});
-
-// Get list of available printers
-const printers = await window.QZTray.getPrinters();
-
-// Get default printer
-const defaultPrinter = await window.QZTray.getDefaultPrinter();
-
-// Disconnect
-await window.QZTray.disconnect();
-```
+1. Download & install QZ Tray: https://qz.io/download/
+2. Salin isi `digital-certificate.txt` (atau buka `/qz/certificate` saat login lalu simpan) ke folder instalasi QZ Tray
+   dengan nama **`override.crt`**, mis. `C:\Program Files\QZ Tray\override.crt`.
+3. Restart QZ Tray (klik kanan ikon di system tray → Exit, lalu buka lagi).
+4. Saat cetak pertama, QZ menanyakan izin untuk situs ini: centang **Remember this decision** lalu **Allow**.
+   Setelah itu cetak berjalan tanpa dialog.
 
 ## Troubleshooting
 
-### QZ Tray tidak terkoneksi
-- Pastikan aplikasi QZ Tray sudah terinstall dan berjalan
-- Cek di system tray apakah QZ Tray ada
-- Restart aplikasi QZ Tray jika perlu
+### Masih muncul "Untrusted website" / tidak bisa centang Remember
+- Pastikan `override.crt` sama persis dengan sertifikat di server (kalau server membuat ulang sertifikat, ganti juga di PC).
+- Pastikan QZ Tray sudah di-restart setelah menyalin `override.crt`.
+- Cek `/qz/certificate` bisa dibuka saat login (404 = sertifikat belum dibuat di server).
 
-### Print tidak jalan
-- Pastikan printer sudah connected dan online
-- Check console browser untuk error message
-- Try fallback ke browser print dialog (tombol "Cetak via Browser")
+### QZ Tray tidak terkoneksi
+- Pastikan aplikasi QZ Tray sudah terinstall dan berjalan (ikon di system tray).
+
+### Hasil cetak terpotong / terlalu lebar
+- Gunakan **Preview Teks** untuk melihat teks yang dikirim.
+- Coba `cpi` lebih besar (12 atau 17) untuk dokumen yang lebar.
 
 ### Printer tidak ditemukan
-- Pastikan printer sudah configured di system
-- QZ Tray hanya bisa akses printer yang visible di system
+- QZ Tray hanya bisa mengakses printer yang terpasang di Windows.
 
-## Files Modified
+## Catatan
 
-- `package.json` - Added qz-tray dependency
-- `resources/js/app.js` - Import QZ Tray utility
-- `resources/js/utils/qz-tray.js` - QZ Tray helper functions
-- `resources/views/components/qz-print-button.blade.php` - Blade component for print button
-- `resources/views/prints/sales-invoice.blade.php` - Updated print template
-- `resources/views/prints/partials/nota-style.blade.php` - Added secondary button style
-
-## Status
-
-✅ **SELESAI** - Semua print templates sudah di-update dengan QZ Tray button.
-
-### Updated Templates:
-✅ sales-invoice.blade.php
-✅ delivery-order.blade.php
-✅ goods-receive.blade.php
-✅ purchase-invoice.blade.php
-✅ purchase-order.blade.php
-✅ transfer-stock.blade.php
-✅ direct-sale-receipt.blade.php
-✅ purchase-return.blade.php
-✅ purchase-return-invoice.blade.php
-✅ sales-return.blade.php
-✅ sales-return-invoice.blade.php
-✅ transaction-report.blade.php
-
-## Next Steps - Optional Enhancements
-
-1. **Printer Selection Dialog** - Tambah dropdown untuk select printer sebelum print
-2. **Printer Configuration** - UI untuk setup default printer, margin, landscape/portrait
-3. **Print Queue History** - Track print history untuk audit/reporting
-4. **Batch Printing** - Cetak multiple dokumen sekaligus
+`resources/js/utils/qz-tray.js` (`window.QZTray`, cetak HTML) dan komponen `x-qz-print-button` adalah cara lama dan
+tidak dipakai halaman print. Halaman print memakai skrip mandiri di partial di atas.

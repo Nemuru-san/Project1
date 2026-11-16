@@ -69,7 +69,7 @@ it('requires sales order confirmation for delivery and invoicing, then invoice c
         ->call('confirmOrder')
         ->assertDispatched('toast', message: 'Pesanan Penjualan berhasil dikonfirmasi.', type: 'success');
 
-    expect($data['order']->fresh()->status)->toBe('verified')
+    expect($data['order']->fresh()->status)->toBe('confirmed')
         ->and($data['order']->fresh()->verified_at)->not->toBeNull();
 
     Livewire::test(DeliveryOrderComponent::class)->call('openCreate')->assertSee('SO-VERIFY-001');
@@ -114,7 +114,7 @@ it('blocks sales order confirmation when customer credit limit is exceeded', fun
 it('uses customer payment terms for the sales invoice due date', function () {
     $data = verifiedSalesOrderFixture();
     $data['customer']->update(['payment_terms_days' => 45]);
-    $data['order']->forceFill(['status' => 'verified', 'verified_at' => now(), 'verified_by' => $data['user']->id])->save();
+    $data['order']->forceFill(['status' => 'confirmed', 'verified_at' => now(), 'verified_by' => $data['user']->id])->save();
     $this->actingAs($data['user']);
 
     Livewire::test(SalesInvoiceComponent::class)
@@ -144,7 +144,7 @@ it('rechecks customer credit limit when a sales invoice is confirmed', function 
     $otherOrder = SalesOrder::create([
         'order_no' => 'SO-CREDIT-EXISTING', 'date' => '2026-08-01', 'customer_id' => $data['customer']->id,
         'subtotal' => 60000, 'grand_total' => 60000, 'amount_due' => 60000,
-        'status' => 'verified', 'verified_at' => now(), 'verified_by' => $data['user']->id, 'created_by' => $data['user']->id,
+        'status' => 'confirmed', 'verified_at' => now(), 'verified_by' => $data['user']->id, 'created_by' => $data['user']->id,
     ]);
     SalesInvoice::create([
         'invoice_no' => 'FP-CREDIT-EXISTING', 'invoice_date' => '2026-08-01', 'due_date' => '2026-08-31',
@@ -165,7 +165,7 @@ it('rechecks customer credit limit when a sales invoice is confirmed', function 
 it('enforces one sales invoice per sales order', function () {
     $data = verifiedSalesOrderFixture();
     $this->actingAs($data['user']);
-    $data['order']->forceFill(['status' => 'verified', 'verified_at' => now(), 'verified_by' => $data['user']->id])->save();
+    $data['order']->forceFill(['status' => 'confirmed', 'verified_at' => now(), 'verified_by' => $data['user']->id])->save();
 
     Livewire::test(SalesInvoiceComponent::class)
         ->call('openCreate')->set('salesOrderId', $data['order']->id)->call('save')->assertHasNoErrors();
@@ -182,7 +182,7 @@ it('enforces one sales invoice per sales order', function () {
 it('posts ar payment only for a confirmed sales invoice and updates invoice balance', function () {
     $data = verifiedSalesOrderFixture();
     $this->actingAs($data['user']);
-    $data['order']->forceFill(['status' => 'verified', 'verified_at' => now(), 'verified_by' => $data['user']->id])->save();
+    $data['order']->forceFill(['status' => 'confirmed', 'verified_at' => now(), 'verified_by' => $data['user']->id])->save();
     createSalesInvoiceAccounts();
 
     Livewire::test(SalesInvoiceComponent::class)
@@ -212,7 +212,7 @@ it('posts ar payment only for a confirmed sales invoice and updates invoice bala
 it('locks a confirmed sales invoice from being edited or deleted', function () {
     $data = verifiedSalesOrderFixture();
     $this->actingAs($data['user']);
-    $data['order']->forceFill(['status' => 'verified', 'verified_at' => now(), 'verified_by' => $data['user']->id])->save();
+    $data['order']->forceFill(['status' => 'confirmed', 'verified_at' => now(), 'verified_by' => $data['user']->id])->save();
     createSalesInvoiceAccounts();
 
     Livewire::test(SalesInvoiceComponent::class)
@@ -259,7 +259,7 @@ it('locks a confirmed sales invoice from being edited or deleted', function () {
 it('creates one sales invoice from multiple shipped delivery orders', function () {
     $data = verifiedSalesOrderFixture();
     $this->actingAs($data['user']);
-    $data['order']->forceFill(['status' => 'verified', 'verified_at' => now(), 'verified_by' => $data['user']->id])->save();
+    $data['order']->forceFill(['status' => 'confirmed', 'verified_at' => now(), 'verified_by' => $data['user']->id])->save();
     $orderItem = $data['order']->items()->firstOrFail();
 
     $deliveries = collect([
@@ -272,7 +272,7 @@ it('creates one sales invoice from multiple shipped delivery orders', function (
             'delivery_date' => '2026-08-20',
             'sales_order_id' => $data['order']->id,
             'customer_id' => $data['customer']->id,
-            'status' => DeliveryOrder::STATUS_SHIPPED,
+            'status' => DeliveryOrder::STATUS_CONFIRMED,
             'created_by' => $data['user']->id,
         ]);
         $delivery->items()->create([

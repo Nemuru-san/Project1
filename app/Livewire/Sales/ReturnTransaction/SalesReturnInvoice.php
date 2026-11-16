@@ -100,7 +100,7 @@ class SalesReturnInvoice extends Component
             return;
         }
         $this->subtotal = (int) $return->items->sum('subtotal');
-        $invoice = SalesInvoice::where('sales_order_id', $return->sales_order_id)->where('status', SalesInvoice::STATUS_CONFIRMED)->first();
+        $invoice = SalesInvoice::where('sales_order_id', $return->sales_order_id)->whereIn('status', SalesInvoice::POSTED_STATUSES)->first();
         if ($invoice) {
             $this->salesInvoiceId = $invoice->id;
             $this->taxAmount = $invoice->tax_amount > 0 ? (int) round($this->subtotal * 0.11) : 0;
@@ -117,7 +117,7 @@ class SalesReturnInvoice extends Component
             if ($return->returnInvoice()->exists()) {
                 throw ValidationException::withMessages(['salesReturnId' => 'Retur Penjualan ini sudah memiliki Faktur Retur.']);
             }
-            $salesInvoice = SalesInvoice::lockForUpdate()->where('status', SalesInvoice::STATUS_CONFIRMED)->findOrFail($this->salesInvoiceId);
+            $salesInvoice = SalesInvoice::lockForUpdate()->whereIn('status', SalesInvoice::POSTED_STATUSES)->findOrFail($this->salesInvoiceId);
             if ($salesInvoice->sales_order_id !== $return->sales_order_id || $salesInvoice->customer_id !== $return->customer_id) {
                 throw ValidationException::withMessages(['salesInvoiceId' => 'Faktur Penjualan tidak sesuai dengan Retur Penjualan.']);
             }
@@ -156,6 +156,7 @@ class SalesReturnInvoice extends Component
                 throw ValidationException::withMessages(['invoice' => 'Sisa piutang tidak mencukupi untuk nota kredit ini.']);
             }
             $salesInvoice->decrement('amount_due', $returnInvoice->grand_total);
+            $salesInvoice->refreshPaymentStatus();
             $returnInvoice->update(['status' => ReturnInvoice::STATUS_POSTED, 'posted_at' => now(), 'posted_by' => Auth::id()]);
             $this->createJournal($returnInvoice);
         });
@@ -212,7 +213,9 @@ class SalesReturnInvoice extends Component
             $returnInvoice = ReturnInvoice::lockForUpdate()->findOrFail($this->cancelTargetId);
 
             if ($returnInvoice->status === ReturnInvoice::STATUS_POSTED) {
-                SalesInvoice::withTrashed()->whereKey($returnInvoice->sales_invoice_id)->increment('amount_due', $returnInvoice->grand_total);
+                $restoredInvoice = SalesInvoice::withTrashed()->find($returnInvoice->sales_invoice_id);
+                $restoredInvoice?->increment('amount_due', $returnInvoice->grand_total);
+                $restoredInvoice?->refreshPaymentStatus();
                 JournalEntry::where('source_type', JournalEntry::SOURCE_SALES_RETURN_INVOICE)
                     ->where('source_id', $returnInvoice->id)
                     ->update(['status' => JournalEntry::STATUS_CANCELLED]);
@@ -279,6 +282,6 @@ class SalesReturnInvoice extends Component
         $invoices = ReturnInvoice::with(['customer', 'salesReturn', 'salesInvoice'])->when($this->search, fn ($query) => $query->where(fn ($query) => $query->where('credit_note_no', 'like', '%'.$this->search.'%')->orWhere('customer_reference_no', 'like', '%'.$this->search.'%')->orWhereHas('customer', fn ($customer) => $customer->where('name', 'like', '%'.$this->search.'%'))))->when($this->statusFilter === ReturnInvoice::STATUS_CANCELLED, fn ($query) => $query->withTrashed())->when($this->statusFilter, fn ($query) => $query->where('status', $this->statusFilter))->when($this->dateFrom, fn ($query) => $query->whereDate('invoice_date', '>=', $this->dateFrom))->when($this->dateTo, fn ($query) => $query->whereDate('invoice_date', '<=', $this->dateTo))->latest('invoice_date')->latest('id')->paginate($this->perPage);
         $return = $this->salesReturnId ? SalesReturn::find($this->salesReturnId) : null;
 
-        return view('livewire.sales.return-transaction.sales-return-invoice', ['invoices' => $invoices, 'salesReturns' => SalesReturn::with(['customer', 'salesOrder'])->where('status', SalesReturn::STATUS_CONFIRMED)->whereDoesntHave('returnInvoice')->latest('return_date')->get(), 'salesInvoices' => $return ? SalesInvoice::where('sales_order_id', $return->sales_order_id)->where('status', SalesInvoice::STATUS_CONFIRMED)->get() : collect()]);
+        return view('livewire.sales.return-transaction.sales-return-invoice', ['invoices' => $invoices, 'salesReturns' => SalesReturn::with(['customer', 'salesOrder'])->where('status', SalesReturn::STATUS_CONFIRMED)->whereDoesntHave('returnInvoice')->latest('return_date')->get(), 'salesInvoices' => $return ? SalesInvoice::where('sales_order_id', $return->sales_order_id)->whereIn('status', SalesInvoice::POSTED_STATUSES)->get() : collect()]);
     }
 }

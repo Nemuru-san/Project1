@@ -37,7 +37,7 @@ beforeEach(function () {
     $this->order = SalesOrder::create([
         'order_no' => 'SO-REV-1', 'date' => now()->toDateString(), 'customer_id' => $this->customer->id, 'customer_address_id' => $this->address->id,
         'subtotal' => 100000, 'discount_total' => 0, 'tax_amount' => 0, 'grand_total' => 100000, 'dp_amount' => 0, 'amount_due' => 100000,
-        'status' => 'completed', 'verified_at' => now(), 'created_by' => $this->user->id,
+        'status' => 'shipped', 'verified_at' => now(), 'created_by' => $this->user->id,
     ]);
     $this->invoice = SalesInvoice::create([
         'invoice_no' => 'FP-REV-1', 'invoice_date' => now()->toDateString(), 'sales_order_id' => $this->order->id, 'customer_id' => $this->customer->id,
@@ -103,7 +103,7 @@ it('refunds a posted dp only while its pre order has not become a sales order', 
     expect($preOrder->fresh()->dp_payment_status)->toBe(PreOrder::DP_STATUS_PAID);
 
     // Sudah jadi SO: DP tidak boleh dikembalikan.
-    $preOrder->update(['status' => PreOrder::STATUS_SALES_ORDER]);
+    $preOrder->update(['status' => PreOrder::STATUS_ORDERED]);
     Livewire::test(ArDpPaymentComponent::class)->call('confirmCancel', $payment->id)->assertSet('showCancelModal', false);
 
     $preOrder->update(['status' => PreOrder::STATUS_CONFIRMED]);

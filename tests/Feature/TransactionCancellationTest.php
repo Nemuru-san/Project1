@@ -104,7 +104,7 @@ it('counts stock already booked by confirmed sales orders when confirming anothe
     $data = cancellationSalesFixture($user, stock: 10);
 
     $booked = $data['order']->replicate(['order_no']);
-    $booked->forceFill(['order_no' => 'SO-BTL-BOOKED', 'status' => 'verified', 'verified_at' => now()])->save();
+    $booked->forceFill(['order_no' => 'SO-BTL-BOOKED', 'status' => 'confirmed', 'verified_at' => now()])->save();
     $booked->items()->create(['product_id' => $data['product']->id, 'warehouse_id' => $data['warehouse']->id, 'unit_id' => $data['unit']->id, 'qty' => 4, 'conversion' => 1, 'unit_price' => 10000, 'discount_amount' => 0, 'line_total' => 40000]);
 
     Livewire::test(SalesOrderComponent::class)
@@ -151,6 +151,43 @@ it('loads posted pre order dp into a sales order created from the form and marks
     Livewire::test(SalesOrderComponent::class)->assertSee('Pre')->assertSee('PRE-DP-001');
 });
 
+it('locks the sales order customer to the customer of the selected pre order', function () {
+    $user = cancellationUser();
+    $this->actingAs($user);
+    $data = cancellationSalesFixture($user);
+    $otherCustomer = Customer::factory()->create();
+    $otherAddress = CustomerAddress::factory()->for($data['customer'])->create();
+    $preOrder = PreOrder::create([
+        'pre_order_no' => 'PRE-LOCK-001', 'date' => now()->toDateString(), 'customer_id' => $data['customer']->id,
+        'customer_address_id' => $data['address']->id, 'subtotal' => 100000, 'discount_total' => 0, 'tax_amount' => 0,
+        'grand_total' => 100000, 'dp_amount' => 0, 'dp_payment_status' => PreOrder::DP_STATUS_UNPAID,
+        'status' => PreOrder::STATUS_CONFIRMED, 'created_by' => $user->id,
+    ]);
+    $preOrder->items()->create(['product_id' => $data['product']->id, 'warehouse_id' => $data['warehouse']->id, 'unit_id' => $data['unit']->id, 'qty' => 10, 'conversion' => 1, 'unit_price' => 10000, 'discount_amount' => 0, 'line_total' => 100000]);
+    ProductPrice::create(['product_id' => $data['product']->id, 'unit_id' => $data['unit']->id, 'conversion' => 1, 'price' => 10000]);
+
+    $component = Livewire::test(SalesOrderComponent::class)
+        ->call('openCreate')
+        ->set('sourceType', 'pre_order')
+        ->set('preOrderId', $preOrder->id)
+        ->assertSet('customerId', $data['customer']->id)
+        ->assertSee('Customer dan alamat pengiriman mengikuti Pre Order dan tidak dapat diubah.')
+        // Mencoba mengganti customer / alamat dikembalikan ke milik Pre Order.
+        ->set('customerId', $otherCustomer->id)
+        ->assertSet('customerId', $data['customer']->id)
+        ->assertSet('customerAddressId', $data['address']->id)
+        ->set('customerAddressId', $otherAddress->id)
+        ->assertSet('customerAddressId', $data['address']->id)
+        ->set('customerAddressId', null)
+        ->assertSet('customerAddressId', $data['address']->id);
+
+    $component->call('save')->assertHasNoErrors();
+
+    $order = SalesOrder::where('pre_order_id', $preOrder->id)->firstOrFail();
+    expect($order->customer_id)->toBe($data['customer']->id)
+        ->and($order->customer_address_id)->toBe($data['address']->id);
+});
+
 it('lets only the owner cancel a sales order without delivery orders and releases its pre order', function () {
     $user = cancellationUser();
     $this->actingAs($user);
@@ -159,7 +196,7 @@ it('lets only the owner cancel a sales order without delivery orders and release
         'pre_order_no' => 'PRE-CANCEL-001', 'date' => now()->toDateString(), 'customer_id' => $data['customer']->id,
         'customer_address_id' => $data['address']->id, 'subtotal' => 100000, 'discount_total' => 0, 'tax_amount' => 0,
         'grand_total' => 100000, 'dp_amount' => 10000, 'dp_payment_status' => PreOrder::DP_STATUS_PAID,
-        'status' => PreOrder::STATUS_SALES_ORDER, 'created_by' => $user->id,
+        'status' => PreOrder::STATUS_ORDERED, 'created_by' => $user->id,
     ]);
     $data['order']->update(['pre_order_id' => $preOrder->id]);
 
@@ -184,7 +221,7 @@ it('refuses to cancel a sales order that already has a delivery order', function
     $user = cancellationUser();
     $this->actingAs($user);
     $data = cancellationSalesFixture($user);
-    $data['order']->update(['status' => 'verified', 'verified_at' => now()]);
+    $data['order']->update(['status' => 'confirmed', 'verified_at' => now()]);
     DeliveryOrder::create([
         'delivery_no' => 'SJ-BTL-001', 'delivery_date' => now()->toDateString(), 'sales_order_id' => $data['order']->id,
         'customer_id' => $data['customer']->id, 'customer_address_id' => $data['address']->id,
@@ -195,18 +232,18 @@ it('refuses to cancel a sales order that already has a delivery order', function
         ->call('confirmCancelOrder', $data['order']->id)
         ->assertSet('showCancelOrderModal', false);
 
-    expect($data['order']->fresh()->status)->toBe('verified');
+    expect($data['order']->fresh()->status)->toBe('confirmed');
 });
 
 it('cancels a shipped delivery order without invoice and returns its stock', function () {
     $user = cancellationUser();
     $this->actingAs($user);
     $data = cancellationSalesFixture($user, stock: 6);
-    $data['order']->update(['status' => 'processing', 'verified_at' => now()]);
+    $data['order']->update(['status' => 'shipped', 'verified_at' => now()]);
     $deliveryOrder = DeliveryOrder::create([
         'delivery_no' => 'SJ-BTL-002', 'delivery_date' => now()->toDateString(), 'sales_order_id' => $data['order']->id,
         'customer_id' => $data['customer']->id, 'customer_address_id' => $data['address']->id,
-        'status' => DeliveryOrder::STATUS_SHIPPED, 'created_by' => $user->id,
+        'status' => DeliveryOrder::STATUS_CONFIRMED, 'created_by' => $user->id,
     ]);
     $deliveryOrder->items()->create([
         'sales_order_item_id' => $data['order']->items()->value('id'), 'product_id' => $data['product']->id,
@@ -226,7 +263,7 @@ it('cancels a confirmed sales invoice without payment and releases its delivery 
     $user = cancellationUser();
     $this->actingAs($user);
     $data = cancellationSalesFixture($user);
-    $data['order']->update(['status' => 'completed', 'verified_at' => now()]);
+    $data['order']->update(['status' => 'shipped', 'verified_at' => now()]);
     $deliveryOrder = DeliveryOrder::create([
         'delivery_no' => 'SJ-BTL-003', 'delivery_date' => now()->toDateString(), 'sales_order_id' => $data['order']->id,
         'customer_id' => $data['customer']->id, 'customer_address_id' => $data['address']->id,
@@ -252,7 +289,7 @@ it('cancels a confirmed sales invoice without payment and releases its delivery 
     $cancelled = SalesInvoice::withTrashed()->findOrFail($invoice->id);
     expect($cancelled->status)->toBe(SalesInvoice::STATUS_CANCELLED)
         ->and($cancelled->trashed())->toBeTrue()
-        ->and($deliveryOrder->fresh()->status)->toBe(DeliveryOrder::STATUS_SHIPPED)
+        ->and($deliveryOrder->fresh()->status)->toBe(DeliveryOrder::STATUS_CONFIRMED)
         ->and($journal->fresh()->status)->toBe(JournalEntry::STATUS_CANCELLED);
 
     Livewire::test(SalesInvoiceComponent::class)

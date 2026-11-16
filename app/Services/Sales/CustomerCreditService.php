@@ -12,7 +12,7 @@ class CustomerCreditService
     {
         return (int) SalesInvoice::query()
             ->where('customer_id', $customerId)
-            ->where('status', SalesInvoice::STATUS_CONFIRMED)
+            ->whereIn('status', SalesInvoice::POSTED_STATUSES)
             ->sum('amount_due');
     }
 

@@ -4,6 +4,33 @@
      Teks disusun otomatis dari layout halaman (kolom flex, tabel, garis) menjadi baris lebar tetap. --}}
 <script src="{{ asset('qz-tray.js') }}"></script>
 <script>
+// Tanda tangan digital: QZ Tray mempercayai situs ini (tanpa dialog "Untrusted website") bila sertifikatnya
+// dipasang sebagai override.crt di PC. Bila sertifikat belum dibuat di server, cetak tetap jalan tanpa tanda tangan.
+if (window.qz) {
+    const qzCsrf = @json(csrf_token());
+    let qzSigned = null;
+
+    qz.security.setCertificatePromise((resolve) => {
+        fetch(@json(route('qz.certificate')), { credentials: 'same-origin', cache: 'no-store' })
+            .then((r) => (r.ok ? r.text() : ''))
+            .catch(() => '')
+            .then((cert) => { qzSigned = !!cert; resolve(cert || undefined); });
+    });
+
+    qz.security.setSignatureAlgorithm('SHA512');
+    qz.security.setSignaturePromise((toSign) => (resolve, reject) => {
+        if (qzSigned === false) return resolve();
+        fetch(@json(route('qz.sign')), {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'text/plain', 'X-CSRF-TOKEN': qzCsrf },
+            body: JSON.stringify({ request: toSign }),
+        })
+            .then((r) => (r.ok ? r.text() : Promise.reject(new Error('Gagal tanda tangan QZ (HTTP ' + r.status + ')'))))
+            .then(resolve, reject);
+    });
+}
+
 const QZ_RAW_SKIP = '.toolbar, .no-print, .noprint, .tearline, .qz-preview, button, script, style, noscript';
 const QZ_RAW_COLS = { 10: 78, 12: 94, 17: 134 };
 

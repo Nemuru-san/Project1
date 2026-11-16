@@ -63,7 +63,7 @@ class ArPayment extends Component
     {
         return [
             'paymentDate' => ['required', 'date'],
-            'salesInvoiceId' => ['required', 'integer', Rule::exists('sales_invoices', 'id')->where('status', SalesInvoice::STATUS_CONFIRMED)->whereNull('deleted_at')],
+            'salesInvoiceId' => ['required', 'integer', Rule::exists('sales_invoices', 'id')->whereIn('status', SalesInvoice::POSTED_STATUSES)->whereNull('deleted_at')],
             'bankAccountId' => ['required', 'integer', Rule::exists('bank_accounts', 'id')->where('is_active', true)->whereNull('deleted_at')],
             'amount' => ['required', 'integer', 'min:1'],
             'paymentMethod' => ['required', Rule::in(['Transfer', 'Tunai', 'Giro'])],
@@ -77,7 +77,7 @@ class ArPayment extends Component
 
         $invoiceId = request()->integer('invoice');
         if ($invoiceId && auth()->user()?->hasPermission('finance.transaction.ar-payment')) {
-            $invoice = SalesInvoice::where('status', SalesInvoice::STATUS_CONFIRMED)
+            $invoice = SalesInvoice::whereIn('status', SalesInvoice::POSTED_STATUSES)
                 ->where('amount_due', '>', 0)->find($invoiceId);
             if ($invoice) {
                 $this->code = $this->generateCode();
@@ -132,14 +132,14 @@ class ArPayment extends Component
     public function updatedSalesInvoiceId(mixed $value): void
     {
         $this->amount = $value ? (int) SalesInvoice::whereKey($value)
-            ->where('status', SalesInvoice::STATUS_CONFIRMED)->value('amount_due') : 0;
+            ->whereIn('status', SalesInvoice::POSTED_STATUSES)->value('amount_due') : 0;
     }
 
     public function save(): void
     {
         abort_unless(auth()->user()?->hasPermission('finance.transaction.ar-payment'), 403);
         $this->validate();
-        $invoice = SalesInvoice::with('salesOrder')->where('status', SalesInvoice::STATUS_CONFIRMED)->findOrFail($this->salesInvoiceId);
+        $invoice = SalesInvoice::with('salesOrder')->whereIn('status', SalesInvoice::POSTED_STATUSES)->findOrFail($this->salesInvoiceId);
         if ($this->amount > $invoice->amount_due) {
             $this->addError('amount', 'Nominal melebihi sisa tagihan Faktur Penjualan.');
 
@@ -213,7 +213,7 @@ class ArPayment extends Component
                     throw new \RuntimeException('Faktur Penjualan untuk pembayaran ini sudah dibatalkan.');
                 }
                 $order = SalesOrder::lockForUpdate()->findOrFail($payment->sales_order_id);
-                if ($invoice->status !== SalesInvoice::STATUS_CONFIRMED) {
+                if (! $invoice->isPosted()) {
                     throw new \RuntimeException('Faktur Penjualan belum dikonfirmasi.');
                 }
                 if ($payment->status !== ArPaymentModel::STATUS_DRAFT) {
@@ -233,6 +233,7 @@ class ArPayment extends Component
                 $payment->update(['status' => ArPaymentModel::STATUS_POSTED]);
                 $invoice->increment('paid_amount', $payment->amount);
                 $invoice->decrement('amount_due', $payment->amount);
+                $invoice->refreshPaymentStatus();
                 $order->decrement('amount_due', $payment->amount);
                 $journal = JournalEntry::create([
                     'code' => $this->generateJournalCode(), 'date' => $payment->payment_date,
@@ -306,6 +307,7 @@ class ArPayment extends Component
                             'paid_amount' => max(0, (int) $invoice->paid_amount - $amount),
                             'amount_due' => (int) $invoice->amount_due + $amount,
                         ]);
+                        $invoice->refreshPaymentStatus();
                     }
                     SalesOrder::whereKey($payment->sales_order_id)->increment('amount_due', $amount);
 
@@ -402,7 +404,7 @@ class ArPayment extends Component
     public function render()
     {
         $salesInvoices = SalesInvoice::with(['customer', 'salesOrder'])
-            ->where('status', SalesInvoice::STATUS_CONFIRMED)->where('amount_due', '>', 0)
+            ->whereIn('status', SalesInvoice::POSTED_STATUSES)->where('amount_due', '>', 0)
             ->latest('invoice_date')->get();
 
         // Saat mengubah draf, faktur yang sedang dipakai tetap tampil walau sisa tagihannya sudah 0.

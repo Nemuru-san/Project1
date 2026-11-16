@@ -97,7 +97,7 @@ function salesOrderWithDeliveries(User $user, array $deliveredQtys, string $deli
     $salesOrder = SalesOrder::create([
         'order_no' => 'SO-'.$suffix, 'date' => now()->toDateString(), 'customer_id' => $customer->id,
         'customer_address_id' => $address->id, 'subtotal' => 100000, 'grand_total' => 100000,
-        'dp_amount' => 0, 'amount_due' => 100000, 'status' => 'processing', 'created_by' => $user->id,
+        'dp_amount' => 0, 'amount_due' => 100000, 'status' => 'shipped', 'created_by' => $user->id,
     ]);
     $salesOrder->forceFill(['verified_at' => now()])->save();
     $salesOrderItem = $salesOrder->items()->create([
@@ -109,7 +109,7 @@ function salesOrderWithDeliveries(User $user, array $deliveredQtys, string $deli
         $deliveryOrder = DeliveryOrder::create([
             'delivery_no' => $deliveryPrefix.($index + 1), 'delivery_date' => now()->toDateString(),
             'sales_order_id' => $salesOrder->id, 'customer_id' => $customer->id,
-            'customer_address_id' => $address->id, 'status' => DeliveryOrder::STATUS_SHIPPED, 'created_by' => $user->id,
+            'customer_address_id' => $address->id, 'status' => DeliveryOrder::STATUS_CONFIRMED, 'created_by' => $user->id,
         ]);
         $deliveryOrder->items()->create([
             'sales_order_item_id' => $salesOrderItem->id, 'product_id' => $product->id, 'warehouse_id' => $warehouse->id,
@@ -252,7 +252,7 @@ it('mengubah status Surat Jalan menjadi invoiced saat difakturkan dan kembali sh
     $salesOrder = SalesOrder::create([
         'order_no' => 'SO-INV', 'date' => now()->toDateString(), 'customer_id' => $customer->id,
         'customer_address_id' => $address->id, 'subtotal' => 100000, 'grand_total' => 100000,
-        'dp_amount' => 0, 'amount_due' => 100000, 'status' => 'processing', 'created_by' => $user->id,
+        'dp_amount' => 0, 'amount_due' => 100000, 'status' => 'shipped', 'created_by' => $user->id,
     ]);
     $salesOrder->forceFill(['verified_at' => now()])->save();
     $salesOrderItem = $salesOrder->items()->create([
@@ -265,7 +265,7 @@ it('mengubah status Surat Jalan menjadi invoiced saat difakturkan dan kembali sh
         $deliveryOrder = DeliveryOrder::create([
             'delivery_no' => $deliveryNo, 'delivery_date' => now()->toDateString(), 'sales_order_id' => $salesOrder->id,
             'customer_id' => $customer->id, 'customer_address_id' => $address->id,
-            'status' => DeliveryOrder::STATUS_SHIPPED, 'created_by' => $user->id,
+            'status' => DeliveryOrder::STATUS_CONFIRMED, 'created_by' => $user->id,
         ]);
         $deliveryOrder->items()->create([
             'sales_order_item_id' => $salesOrderItem->id, 'product_id' => $product->id, 'warehouse_id' => $warehouse->id,
@@ -298,7 +298,7 @@ it('mengubah status Surat Jalan menjadi invoiced saat difakturkan dan kembali sh
         ->call('confirmDelete', $invoice->id)
         ->call('delete');
 
-    expect($deliveryOrders->map->fresh()->pluck('status')->unique()->all())->toBe([DeliveryOrder::STATUS_SHIPPED]);
+    expect($deliveryOrders->map->fresh()->pluck('status')->unique()->all())->toBe([DeliveryOrder::STATUS_CONFIRMED]);
 });
 
 it('menomori semua dokumen per bulan, bukan per hari', function () {

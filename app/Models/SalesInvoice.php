@@ -22,6 +22,25 @@ class SalesInvoice extends Model
     // dihitung sebagai faktur aktif oleh SO, Surat Jalan, maupun laporan piutang.
     public const STATUS_CANCELLED = 'Cancelled';
 
+    public const STATUS_PARTIAL_PAID = 'Partial Paid';
+
+    public const STATUS_PAID = 'Paid';
+
+    public const STATUS_LABELS = [
+        self::STATUS_DRAFT => 'Draf',
+        self::STATUS_CONFIRMED => 'Dikonfirmasi',
+        self::STATUS_PARTIAL_PAID => 'Partial Paid',
+        self::STATUS_PAID => 'Paid',
+        self::STATUS_CANCELLED => 'Dibatalkan',
+    ];
+
+    /** Faktur yang sudah diposting (menjadi piutang), apa pun status pembayarannya. */
+    public const POSTED_STATUSES = [
+        self::STATUS_CONFIRMED,
+        self::STATUS_PARTIAL_PAID,
+        self::STATUS_PAID,
+    ];
+
     protected $fillable = [
         'invoice_no', 'invoice_date', 'due_date', 'sales_order_id', 'customer_id',
         'subtotal', 'discount_total', 'tax_amount', 'grand_total', 'dp_amount',
@@ -66,6 +85,37 @@ class SalesInvoice extends Model
         return $this->status === self::STATUS_DRAFT && (int) $this->paid_amount <= 0;
     }
 
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? (string) $this->status;
+    }
+
+    public function isPosted(): bool
+    {
+        return in_array($this->status, self::POSTED_STATUSES, true);
+    }
+
+    /**
+     * Hitung ulang status pembayaran faktur terposting:
+     * sisa tagihan nol = Paid, sudah ada pembayaran = Partial Paid, selain itu Dikonfirmasi.
+     */
+    public function refreshPaymentStatus(): void
+    {
+        if (! $this->isPosted()) {
+            return;
+        }
+
+        $status = match (true) {
+            (int) $this->amount_due <= 0 => self::STATUS_PAID,
+            (int) $this->paid_amount > 0 => self::STATUS_PARTIAL_PAID,
+            default => self::STATUS_CONFIRMED,
+        };
+
+        if ($this->status !== $status) {
+            $this->update(['status' => $status]);
+        }
+    }
+
     public function editLockReason(): ?string
     {
         if ($this->isEditable()) {
@@ -73,7 +123,7 @@ class SalesInvoice extends Model
         }
 
         if ($this->status !== self::STATUS_DRAFT) {
-            return 'Faktur Penjualan berstatus '.$this->status.' tidak dapat diubah lagi.';
+            return 'Faktur Penjualan berstatus '.$this->statusLabel().' tidak dapat diubah lagi.';
         }
 
         return 'Faktur Penjualan sudah menerima pembayaran sehingga tidak dapat diubah lagi.';

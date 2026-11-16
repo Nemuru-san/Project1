@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Sertifikat & private key untuk menandatangani cetak QZ Tray (default: storage/app/private/qz).
+    'qz' => [
+        'certificate' => env('QZ_CERTIFICATE_PATH'),
+        'private_key' => env('QZ_PRIVATE_KEY_PATH'),
+        'private_key_passphrase' => env('QZ_PRIVATE_KEY_PASSPHRASE'),
+    ],
+
 ];

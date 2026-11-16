@@ -57,6 +57,10 @@ class PreOrder extends Component
 
     public ?int $confirmTargetId = null;
 
+    public bool $showCancelModal = false;
+
+    public ?int $cancelTargetId = null;
+
     public ?PreOrderModel $selectedPreOrder = null;
 
     public string $preOrderNo = '';
@@ -338,9 +342,58 @@ class PreOrder extends Component
         }
 
         $preOrder->update(['status' => PreOrderModel::STATUS_CONFIRMED]);
+        $preOrder->syncPaidStatus();
         $this->showConfirmModal = false;
         $this->confirmTargetId = null;
         $this->dispatch('toast', message: 'Pesanan Awal berhasil dikonfirmasi.', type: 'success');
+    }
+
+    public function confirmCancelPreOrder(int $id): void
+    {
+        if (! auth()->user()?->canCancelTransactions()) {
+            $this->dispatch('toast', message: 'Anda tidak memiliki izin untuk membatalkan Pesanan Awal.', type: 'error');
+
+            return;
+        }
+
+        $preOrder = PreOrderModel::findOrFail($id);
+        if (! $preOrder->canBeCancelled()) {
+            $this->dispatch('toast', message: $preOrder->cancelLockReason(), type: 'error');
+
+            return;
+        }
+
+        $this->cancelTargetId = $id;
+        $this->showCancelModal = true;
+    }
+
+    public function closeCancelPreOrder(): void
+    {
+        $this->showCancelModal = false;
+        $this->cancelTargetId = null;
+    }
+
+    public function cancelPreOrder(): void
+    {
+        if (! auth()->user()?->canCancelTransactions() || ! $this->cancelTargetId) {
+            return;
+        }
+
+        $error = DB::transaction(function () {
+            $preOrder = PreOrderModel::lockForUpdate()->findOrFail($this->cancelTargetId);
+            if (! $preOrder->canBeCancelled()) {
+                return $preOrder->cancelLockReason();
+            }
+
+            $preOrder->update(['status' => PreOrderModel::STATUS_CANCELLED]);
+
+            return null;
+        });
+
+        $this->closeCancelPreOrder();
+        $error
+            ? $this->dispatch('toast', message: $error, type: 'error')
+            : $this->dispatch('toast', message: 'Pesanan Awal berhasil dibatalkan.', type: 'success');
     }
 
     public function confirmConvert(int $id): void
@@ -352,7 +405,7 @@ class PreOrder extends Component
         }
 
         $preOrder = PreOrderModel::findOrFail($id);
-        if ($preOrder->status !== PreOrderModel::STATUS_CONFIRMED) {
+        if (! in_array($preOrder->status, PreOrderModel::ORDERABLE_STATUSES, true)) {
             $this->dispatch('toast', message: 'Pesanan Awal harus dikonfirmasi sebelum dijadikan Pesanan Penjualan.', type: 'error');
 
             return;

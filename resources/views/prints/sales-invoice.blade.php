@@ -134,7 +134,7 @@
         <div>Prt. {{ now()->format('d-M-Y H:i') }}</div>
     </div>
 
-    @if($invoice->status !== \App\Models\SalesInvoice::STATUS_CONFIRMED)
+    @if(! $invoice->isPosted())
         <div class="status-draft">** DRAF - BELUM DIKONFIRMASI **</div>
     @endif
 

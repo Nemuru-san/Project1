@@ -84,7 +84,7 @@ class Salesman extends Model
     {
         return $this->salesCanvases()->whereIn('status', [
             SalesCanvas::STATUS_CONFIRMED,
-            SalesCanvas::STATUS_SALES_ORDER,
+            SalesCanvas::STATUS_ORDERED,
         ]);
     }
 }

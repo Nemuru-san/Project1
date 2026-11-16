@@ -29,9 +29,9 @@ function salesReturnFixture(array $permissions): array
     $unit = ProductUnit::create(['code' => 'SPCS-'.uniqid(), 'name' => 'Pcs']);
     $warehouse = Warehouse::create(['name' => 'Gudang Sales Retur '.uniqid(), 'desc' => '-', 'address' => '-']);
     $product = Product::create(['name' => 'Produk Sales Retur', 'sku' => 'SSKU-'.uniqid(), 'category_id' => $category->id, 'base_unit_id' => $unit->id, 'created_by' => (string) $user->id]);
-    $order = SalesOrder::create(['order_no' => 'SO-RET-'.uniqid(), 'date' => today(), 'customer_id' => $customer->id, 'subtotal' => 100000, 'discount_total' => 0, 'tax_amount' => 11000, 'grand_total' => 111000, 'dp_amount' => 0, 'amount_due' => 111000, 'status' => 'completed', 'verified_at' => now(), 'verified_by' => $user->id, 'created_by' => $user->id]);
+    $order = SalesOrder::create(['order_no' => 'SO-RET-'.uniqid(), 'date' => today(), 'customer_id' => $customer->id, 'subtotal' => 100000, 'discount_total' => 0, 'tax_amount' => 11000, 'grand_total' => 111000, 'dp_amount' => 0, 'amount_due' => 111000, 'status' => 'shipped', 'verified_at' => now(), 'verified_by' => $user->id, 'created_by' => $user->id]);
     $orderItem = $order->items()->create(['product_id' => $product->id, 'warehouse_id' => $warehouse->id, 'unit_id' => $unit->id, 'qty' => 10, 'conversion' => 1, 'unit_price' => 10000, 'discount_amount' => 0, 'line_total' => 100000]);
-    $delivery = DeliveryOrder::create(['delivery_no' => 'DO-RET-'.uniqid(), 'delivery_date' => today(), 'sales_order_id' => $order->id, 'customer_id' => $customer->id, 'status' => DeliveryOrder::STATUS_SHIPPED, 'created_by' => $user->id]);
+    $delivery = DeliveryOrder::create(['delivery_no' => 'DO-RET-'.uniqid(), 'delivery_date' => today(), 'sales_order_id' => $order->id, 'customer_id' => $customer->id, 'status' => DeliveryOrder::STATUS_CONFIRMED, 'created_by' => $user->id]);
     $deliveryItem = $delivery->items()->create(['sales_order_item_id' => $orderItem->id, 'product_id' => $product->id, 'warehouse_id' => $warehouse->id, 'unit_id' => $unit->id, 'conversion' => 1, 'qty_order' => 10, 'qty_delivered' => 10, 'qty_outstanding' => 0, 'qty_base' => 10]);
     $stock = StockBalance::create(['warehouse_id' => $warehouse->id, 'product_id' => $product->id, 'quantity' => 0]);
 

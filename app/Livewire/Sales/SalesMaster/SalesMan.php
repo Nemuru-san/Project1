@@ -402,7 +402,7 @@ class SalesMan extends Component
                 'salesOrders as monthly_sales_total' => fn ($query) => $query->whereHas(
                     'salesInvoice',
                     fn (Builder $invoice) => $invoice
-                        ->where('status', SalesInvoice::STATUS_CONFIRMED)
+                        ->whereIn('status', SalesInvoice::POSTED_STATUSES)
                         ->whereBetween('invoice_date', [$period->toDateString(), $periodEnd->toDateString()]),
                 ),
             ], 'grand_total')

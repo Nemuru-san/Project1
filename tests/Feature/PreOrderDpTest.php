@@ -98,7 +98,7 @@ it('uses only posted dp when converting a pre order to a sales order', function 
         ->and($order->dp_amount)->toBe(25000)
         ->and($order->amount_due)->toBe(75000)
         ->and($order->items)->toHaveCount(1)
-        ->and($data['preOrder']->fresh()->status)->toBe(PreOrder::STATUS_SALES_ORDER);
+        ->and($data['preOrder']->fresh()->status)->toBe(PreOrder::STATUS_ORDERED);
 });
 
 it('rejects converting an unconfirmed pre order', function () {
@@ -157,7 +157,7 @@ it('posts a customer dp and creates a balanced journal', function () {
     $order = app(ConvertPreOrderToSalesOrder::class)->handle($data['preOrder']->id);
     expect($order->dp_amount)->toBe(60000)
         ->and($order->amount_due)->toBe(40000)
-        ->and($data['preOrder']->fresh()->status)->toBe(PreOrder::STATUS_SALES_ORDER);
+        ->and($data['preOrder']->fresh()->status)->toBe(PreOrder::STATUS_ORDERED);
 });
 
 it('loads customer pre orders and their remaining dp after the customer is selected', function () {

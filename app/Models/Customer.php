@@ -93,7 +93,7 @@ class Customer extends Model
      */
     public function confirmedSalesInvoices(): HasMany
     {
-        return $this->salesInvoices()->where('status', SalesInvoice::STATUS_CONFIRMED);
+        return $this->salesInvoices()->whereIn('status', SalesInvoice::POSTED_STATUSES);
     }
 
     public function primaryPic(): HasOne

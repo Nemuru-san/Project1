@@ -240,7 +240,7 @@ it('requires confirmation before converting a canvas sale into a sales order', f
         ->assertSee($salesOrder->order_no)
         ->assertSee($canvas->canvas_no);
 
-    expect($canvas->fresh()->status)->toBe('sales_order')
+    expect($canvas->fresh()->status)->toBe('ordered')
         ->and(strlen($canvas->fresh()->status))->toBeLessThanOrEqual(20)
         ->and($salesOrder->sales_canvas_id)->toBe($canvas->id)
         ->and($salesOrder->customer_id)->toBe($canvas->customer_id)
@@ -307,7 +307,7 @@ it('filters sales canvases and sales orders by an inclusive transaction date ran
     foreach ([
         ['date' => '2026-07-01', 'suffix' => 'BEFORE', 'canvas_status' => 'draft', 'order_status' => 'draft'],
         ['date' => '2026-07-10', 'suffix' => 'IN-RANGE', 'canvas_status' => 'draft', 'order_status' => 'draft'],
-        ['date' => '2026-07-20', 'suffix' => 'AFTER', 'canvas_status' => 'sales_order', 'order_status' => 'confirmed'],
+        ['date' => '2026-07-20', 'suffix' => 'AFTER', 'canvas_status' => 'ordered', 'order_status' => 'confirmed'],
     ] as $record) {
         SalesCanvasModel::create([
             'canvas_no' => 'SC-DATE-'.$record['suffix'],
@@ -339,7 +339,7 @@ it('filters sales canvases and sales orders by an inclusive transaction date ran
         ->assertSet('dateTo', '')
         ->assertSee('SC-DATE-BEFORE')
         ->assertSee('SC-DATE-AFTER')
-        ->set('statusFilter', 'sales_order')
+        ->set('statusFilter', 'ordered')
         ->assertSee('SC-DATE-AFTER')
         ->assertDontSee('SC-DATE-BEFORE')
         ->assertDontSee('SC-DATE-IN-RANGE')
@@ -514,7 +514,7 @@ it('allows only one confirmed source reference when creating a sales order', fun
     expect($order->sales_canvas_id)->toBeNull()
         ->and($order->pre_order_id)->toBe($confirmedPreOrder->id)
         ->and($confirmedCanvas->fresh()->status)->toBe(SalesCanvasModel::STATUS_CONFIRMED)
-        ->and($confirmedPreOrder->fresh()->status)->toBe(PreOrder::STATUS_SALES_ORDER)
+        ->and($confirmedPreOrder->fresh()->status)->toBe(PreOrder::STATUS_ORDERED)
         ->and($order->items()->sole()->qty)->toBe(3);
 });
 

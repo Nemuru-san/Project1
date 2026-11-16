@@ -25,7 +25,8 @@
                 <option value="">Semua Status</option>
                 <option value="draft">Draf</option>
                 <option value="confirmed">Dikonfirmasi</option>
-                <option value="sales_order">Sales Order</option>
+                <option value="ordered">Ordered</option>
+                <option value="cancelled">Dibatalkan</option>
             </select>
 
             <select wire:model.live="perPage"
@@ -99,23 +100,7 @@
                         <td class="whitespace-nowrap px-4 py-3 text-right font-medium">Rp
                             {{ number_format($canvas->grand_total, 0, ',', '.') }}</td>
                         <td class="px-4 py-3">
-                            @if ($canvas->trashed())
-                                <span
-                                    class="rounded-full bg-red-100 px-2.5 py-1 text-xs text-red-700 dark:bg-red-900/40 dark:text-red-300">Terhapus</span>
-                            @elseif ($canvas->status === 'confirmed')
-                                <span
-                                    class="rounded-full bg-green-100 px-2.5 py-1 text-xs text-green-700 dark:bg-green-900/40 dark:text-green-300">Dikonfirmasi</span>
-                            @elseif ($canvas->status === 'sales_order')
-                                <span
-                                    class="rounded-full bg-blue-100 px-2.5 py-1 text-xs text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">Sales
-                                    Order</span>
-                            @elseif ($canvas->status !== 'draft')
-                                <span
-                                    class="rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-300">Diproses</span>
-                            @else
-                                <span
-                                    class="rounded-full bg-yellow-100 px-2.5 py-1 text-xs text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300">Draf</span>
-                            @endif
+                            <x-sales-status-badge :model="$canvas" />
                         </td>
                         <td class="px-4 py-3">
                             <div class="inline-block" x-data="{ open: false, top: 0, left: 0, toggle(el) { const r = el.getBoundingClientRect();
@@ -194,6 +179,17 @@
                                                     Jadikan Sales Order
                                                 </button>
                                             </li>
+                                        @endif
+                                        @if (!$canvas->trashed() && in_array($canvas->status, ['draft', 'confirmed'], true) && auth()->user()?->canCancelTransactions())
+                                            <li><button type="button"
+                                                    wire:click="confirmCancelCanvas({{ $canvas->id }})"
+                                                    @click="open = false"
+                                                    class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-red-600 hover:bg-red-600 hover:text-white dark:text-red-300"><svg
+                                                        class="h-5 w-5" fill="none" stroke="currentColor"
+                                                        viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                                            stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                                    </svg>Batalkan</button></li>
                                         @endif
                                     </ul>
                                     <div class="py-1">
@@ -690,7 +686,7 @@
                     <h3 class="text-base font-semibold dark:text-white">Jadikan Sales Order?</h3>
                 </div>
                 <p class="mb-5 text-sm text-gray-500 dark:text-gray-400">Header dan seluruh produk akan disalin ke
-                    Sales Order. Penjualan kanvas ini akan dikunci dan statusnya berubah menjadi Sales Order.</p>
+                    Sales Order. Penjualan kanvas ini akan dikunci dan statusnya berubah menjadi Ordered.</p>
                 <div class="flex justify-end gap-2">
                     <button wire:click="$set('showConvertModal', false)"
                         class="cursor-pointer rounded-lg border border-gray-300 px-4 py-2 text-sm hover:bg-gray-100 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-zinc-700">Batal</button>
@@ -701,6 +697,13 @@
                 </div>
             </div>
         </div>
+    @endif
+
+    @if ($showCancelModal)
+        <x-cancel-transaction-modal title="Batalkan Penjualan Kanvas?" confirm="cancelCanvas" close="closeCancelCanvas">
+            Penjualan Kanvas akan berstatus Dibatalkan dan tidak dapat dijadikan Sales Order lagi. Riwayat transaksi tetap
+            disimpan.
+        </x-cancel-transaction-modal>
     @endif
 
     @if ($showDeleteModal)
@@ -744,7 +747,7 @@
                         </div>
                         <div>
                             <dt class="text-gray-400">Status</dt>
-                            <dd class="font-medium uppercase dark:text-white">{{ $selectedCanvas->status }}</dd>
+                            <dd class="font-medium uppercase dark:text-white">{{ $selectedCanvas->statusLabel() }}</dd>
                         </div>
                     </dl>
                     <div class="mt-5 overflow-x-auto rounded-lg border border-gray-200 dark:border-zinc-700">

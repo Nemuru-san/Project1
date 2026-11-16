@@ -130,7 +130,7 @@ class SalesOrder extends Component
             })],
             'preOrderId' => ['nullable', 'required_if:sourceType,pre_order', 'integer', Rule::exists('pre_orders', 'id')->where(function ($query) use ($currentOrder) {
                 $query->whereNull('deleted_at')->where(function ($query) use ($currentOrder) {
-                    $query->where('status', PreOrder::STATUS_CONFIRMED);
+                    $query->whereIn('status', PreOrder::ORDERABLE_STATUSES);
 
                     if ($currentOrder?->pre_order_id) {
                         $query->orWhere('id', $currentOrder->pre_order_id);
@@ -255,7 +255,37 @@ class SalesOrder extends Component
 
     public function updatedCustomerId(): void
     {
+        if ($this->restorePreOrderCustomer()) {
+            return;
+        }
+
         $this->customerAddressId = null;
+    }
+
+    public function updatedCustomerAddressId(): void
+    {
+        $this->restorePreOrderCustomer();
+    }
+
+    /**
+     * SO dari Pre Order: customer & alamat pengiriman terkunci mengikuti Pre Order.
+     * Mengembalikan nilai yang diubah ke milik Pre Order; true bila sedang terkunci.
+     */
+    private function restorePreOrderCustomer(): bool
+    {
+        if ($this->sourceType !== 'pre_order' || ! $this->preOrderId) {
+            return false;
+        }
+
+        $preOrder = PreOrder::withTrashed()->find($this->preOrderId, ['id', 'customer_id', 'customer_address_id']);
+        if (! $preOrder) {
+            return false;
+        }
+
+        $this->customerId = $preOrder->customer_id;
+        $this->customerAddressId = $preOrder->customer_address_id;
+
+        return true;
     }
 
     public function updatedSourceType(): void
@@ -328,7 +358,7 @@ class SalesOrder extends Component
         }
 
         $preOrder = PreOrder::with(['items.product.prices.unit', 'items.product.baseUnit'])
-            ->where('status', PreOrder::STATUS_CONFIRMED)
+            ->whereIn('status', PreOrder::ORDERABLE_STATUSES)
             ->whereDoesntHave('salesOrder')
             ->findOrFail($this->preOrderId);
 
@@ -604,9 +634,21 @@ class SalesOrder extends Component
             }
 
             if ($preOrder && $preOrder->id !== $order->pre_order_id
-                && ($preOrder->status !== PreOrder::STATUS_CONFIRMED || $preOrder->salesOrder()->exists())) {
+                && (! in_array($preOrder->status, PreOrder::ORDERABLE_STATUSES, true) || $preOrder->salesOrder()->exists())) {
                 throw ValidationException::withMessages([
                     'preOrderId' => 'Pre Order harus berstatus dikonfirmasi dan belum digunakan pada Sales Order lain.',
+                ]);
+            }
+
+            if ($preOrder && (int) $this->customerId !== (int) $preOrder->customer_id) {
+                throw ValidationException::withMessages([
+                    'customerId' => 'Customer Sales Order dari Pre Order harus sama dengan customer Pre Order.',
+                ]);
+            }
+
+            if ($preOrder && (int) $this->customerAddressId !== (int) $preOrder->customer_address_id) {
+                throw ValidationException::withMessages([
+                    'customerAddressId' => 'Alamat pengiriman Sales Order dari Pre Order harus sama dengan alamat Pre Order.',
                 ]);
             }
 
@@ -640,11 +682,11 @@ class SalesOrder extends Component
             $order->save();
 
             if ($salesCanvas && $salesCanvas->status === SalesCanvas::STATUS_CONFIRMED) {
-                $salesCanvas->update(['status' => SalesCanvas::STATUS_SALES_ORDER]);
+                $salesCanvas->update(['status' => SalesCanvas::STATUS_ORDERED]);
             }
 
-            if ($preOrder && $preOrder->status === PreOrder::STATUS_CONFIRMED) {
-                $preOrder->update(['status' => PreOrder::STATUS_SALES_ORDER]);
+            if ($preOrder && in_array($preOrder->status, PreOrder::ORDERABLE_STATUSES, true)) {
+                $preOrder->update(['status' => PreOrder::STATUS_ORDERED]);
             }
             $order->items()->delete();
 
@@ -790,7 +832,7 @@ class SalesOrder extends Component
             $this->assertStockAvailable($order);
             $customer = Customer::lockForUpdate()->findOrFail($order->customer_id);
             app(CustomerCreditService::class)->assertAvailable($customer, (int) $order->amount_due);
-            $order->forceFill(['status' => 'verified', 'verified_at' => now(), 'verified_by' => Auth::id()])->save();
+            $order->forceFill(['status' => SalesOrderModel::STATUS_CONFIRMED, 'verified_at' => now(), 'verified_by' => Auth::id()])->save();
         });
         $this->showConfirmModal = false;
         $this->confirmTargetId = null;
@@ -887,17 +929,15 @@ class SalesOrder extends Component
                 return $order->cancelLockReason();
             }
 
-            $order->update(['status' => 'cancelled']);
+            $order->update(['status' => SalesOrderModel::STATUS_CANCELLED]);
 
             if ($order->pre_order_id) {
-                PreOrder::whereKey($order->pre_order_id)
-                    ->where('status', PreOrder::STATUS_SALES_ORDER)
-                    ->update(['status' => PreOrder::STATUS_CONFIRMED]);
+                PreOrder::find($order->pre_order_id)?->releaseFromSalesOrder();
             }
 
             if ($order->sales_canvas_id) {
                 SalesCanvas::whereKey($order->sales_canvas_id)
-                    ->where('status', SalesCanvas::STATUS_SALES_ORDER)
+                    ->where('status', SalesCanvas::STATUS_ORDERED)
                     ->update(['status' => SalesCanvas::STATUS_CONFIRMED]);
             }
 
@@ -1136,7 +1176,7 @@ class SalesOrder extends Component
                 ->when(! auth()->user()->isSuperAdmin() && ! $this->canManagePreOrders(), fn (Builder $query) => $query->where('created_by', Auth::id()))
                 ->where(function (Builder $query) {
                     $query->where(function (Builder $query) {
-                        $query->where('status', PreOrder::STATUS_CONFIRMED)
+                        $query->whereIn('status', PreOrder::ORDERABLE_STATUSES)
                             ->whereDoesntHave('salesOrder');
                     });
 

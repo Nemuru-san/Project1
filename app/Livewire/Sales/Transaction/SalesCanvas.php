@@ -61,6 +61,10 @@ class SalesCanvas extends Component
 
     public ?int $confirmTargetId = null;
 
+    public bool $showCancelModal = false;
+
+    public ?int $cancelTargetId = null;
+
     public ?SalesCanvasModel $selectedCanvas = null;
 
     public string $canvasNo = '';
@@ -517,7 +521,7 @@ class SalesCanvas extends Component
                     ]);
                 }
 
-                $canvas->update(['status' => 'sales_order']);
+                $canvas->update(['status' => SalesCanvasModel::STATUS_ORDERED]);
             });
 
             $this->showConvertModal = false;
@@ -526,6 +530,53 @@ class SalesCanvas extends Component
         } catch (\Throwable $exception) {
             $this->dispatch('toast', message: $exception->getMessage(), type: 'error');
         }
+    }
+
+    public function confirmCancelCanvas(int $id): void
+    {
+        if (! auth()->user()?->canCancelTransactions()) {
+            $this->dispatch('toast', message: 'Anda tidak memiliki izin untuk membatalkan Penjualan Kanvas.', type: 'error');
+
+            return;
+        }
+
+        if (! SalesCanvasModel::findOrFail($id)->canBeCancelled()) {
+            $this->dispatch('toast', message: 'Hanya Penjualan Kanvas berstatus Draf/Dikonfirmasi yang belum masuk SO yang dapat dibatalkan.', type: 'error');
+
+            return;
+        }
+
+        $this->cancelTargetId = $id;
+        $this->showCancelModal = true;
+    }
+
+    public function closeCancelCanvas(): void
+    {
+        $this->showCancelModal = false;
+        $this->cancelTargetId = null;
+    }
+
+    public function cancelCanvas(): void
+    {
+        if (! auth()->user()?->canCancelTransactions() || ! $this->cancelTargetId) {
+            return;
+        }
+
+        $cancelled = DB::transaction(function () {
+            $canvas = SalesCanvasModel::lockForUpdate()->findOrFail($this->cancelTargetId);
+            if (! $canvas->canBeCancelled()) {
+                return false;
+            }
+
+            $canvas->update(['status' => SalesCanvasModel::STATUS_CANCELLED]);
+
+            return true;
+        });
+
+        $this->closeCancelCanvas();
+        $cancelled
+            ? $this->dispatch('toast', message: 'Penjualan Kanvas berhasil dibatalkan.', type: 'success')
+            : $this->dispatch('toast', message: 'Penjualan Kanvas tidak dapat dibatalkan.', type: 'error');
     }
 
     public function confirmDelete(int $id): void

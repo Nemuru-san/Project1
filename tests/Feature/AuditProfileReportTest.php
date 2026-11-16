@@ -25,7 +25,7 @@ function salesInvoiceFor(User $creator, ?int $salesmanId, string $number): Sales
     $order = SalesOrder::create([
         'order_no' => 'SO-'.$number, 'date' => now()->toDateString(), 'customer_id' => $customer->id, 'salesman_id' => $salesmanId,
         'subtotal' => 50000, 'discount_total' => 0, 'tax_amount' => 0, 'grand_total' => 50000, 'dp_amount' => 0, 'amount_due' => 50000,
-        'status' => 'completed', 'verified_at' => now(), 'created_by' => $creator->id,
+        'status' => 'shipped', 'verified_at' => now(), 'created_by' => $creator->id,
     ]);
 
     return SalesInvoice::create([

@@ -14,7 +14,7 @@ use Livewire\Livewire;
 
 function dashboardInvoice($test, string $number, string $date, int $total, int $due, string $status = SalesInvoice::STATUS_CONFIRMED): SalesInvoice
 {
-    $order = SalesOrder::create(['order_no' => 'SO-'.$number, 'date' => $date, 'customer_id' => $test->customer->id, 'subtotal' => $total, 'grand_total' => $total, 'amount_due' => $total, 'status' => 'verified', 'created_by' => $test->user->id]);
+    $order = SalesOrder::create(['order_no' => 'SO-'.$number, 'date' => $date, 'customer_id' => $test->customer->id, 'subtotal' => $total, 'grand_total' => $total, 'amount_due' => $total, 'status' => 'confirmed', 'created_by' => $test->user->id]);
     $item = $order->items()->create(['product_id' => $test->product->id, 'warehouse_id' => $test->warehouse->id, 'unit_id' => $test->unit->id, 'qty' => 2, 'conversion' => 1, 'unit_price' => $total / 2, 'discount_amount' => 0, 'line_total' => $total]);
     $invoice = SalesInvoice::create(['invoice_no' => $number, 'invoice_date' => $date, 'due_date' => $date, 'sales_order_id' => $order->id, 'customer_id' => $test->customer->id, 'subtotal' => $total, 'grand_total' => $total, 'paid_amount' => $total - $due, 'amount_due' => $due, 'status' => $status, 'created_by' => $test->user->id]);
     $invoice->items()->create(['sales_order_item_id' => $item->id, 'product_id' => $test->product->id, 'warehouse_id' => $test->warehouse->id, 'unit_id' => $test->unit->id, 'qty' => 2, 'conversion' => 1, 'unit_price' => $total / 2, 'discount_amount' => 0, 'line_total' => $total]);

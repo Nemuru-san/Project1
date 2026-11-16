@@ -40,17 +40,7 @@
                         </td>
                         <td class="px-4 py-3">{{ $deliveryOrder->customer?->name ?? '-' }}</td>
                         <td class="px-4 py-3">
-                            @if ($deliveryOrder->status === \App\Models\DeliveryOrder::STATUS_DRAFT)
-                                <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs text-amber-700">Draf</span>
-                            @elseif($deliveryOrder->status === \App\Models\DeliveryOrder::STATUS_SHIPPED)
-                                <span
-                                    class="rounded-full bg-green-100 px-2.5 py-1 text-xs text-green-700">Dikirim</span>
-                            @elseif($deliveryOrder->status === \App\Models\DeliveryOrder::STATUS_INVOICED)
-                                <span
-                                    class="rounded-full bg-blue-100 px-2.5 py-1 text-xs text-blue-700">Difakturkan</span>
-                            @else
-                                <span class="rounded-full bg-red-100 px-2.5 py-1 text-xs text-red-700">Dibatalkan</span>
-                            @endif
+                            <x-sales-status-badge :model="$deliveryOrder" />
                         </td>
                         <td class="px-4 py-3">
                             <div class="inline-block" x-data="{ open: false, top: 0, left: 0, toggle(el) { const r = el.getBoundingClientRect();
@@ -127,7 +117,7 @@
                                             </li>
                                         @endif
                                     </ul>
-                                    @if (auth()->user()?->canCancelTransactions() && in_array($deliveryOrder->status, [\App\Models\DeliveryOrder::STATUS_DRAFT, \App\Models\DeliveryOrder::STATUS_SHIPPED], true))
+                                    @if (auth()->user()?->canCancelTransactions() && in_array($deliveryOrder->status, [\App\Models\DeliveryOrder::STATUS_DRAFT, \App\Models\DeliveryOrder::STATUS_CONFIRMED], true))
                                         <div class="py-1">
                                             <button type="button"
                                                 wire:click="openCancelShipment({{ $deliveryOrder->id }})"

@@ -145,7 +145,7 @@ class DeliveryOrder extends Component
         ])->findOrFail((int) $value);
         $this->authorizeSalesOrder($salesOrder);
 
-        if (! in_array($salesOrder->status, ['verified', 'processing'], true)) {
+        if (! in_array($salesOrder->status, SalesOrder::DELIVERABLE_STATUSES, true)) {
             $this->addError('salesOrderId', 'Pesanan Penjualan harus dikonfirmasi sebelum dibuatkan Surat Jalan.');
             $this->items = [];
 
@@ -190,7 +190,7 @@ class DeliveryOrder extends Component
             $salesOrder = SalesOrder::with('items')->lockForUpdate()->findOrFail($this->salesOrderId);
             $this->authorizeSalesOrder($salesOrder);
 
-            if (! in_array($salesOrder->status, ['verified', 'processing'], true)) {
+            if (! in_array($salesOrder->status, SalesOrder::DELIVERABLE_STATUSES, true)) {
                 throw ValidationException::withMessages(['salesOrderId' => 'Pesanan Penjualan harus dikonfirmasi sebelum dibuatkan Surat Jalan.']);
             }
 
@@ -294,10 +294,10 @@ class DeliveryOrder extends Component
                 $stock->decrement('quantity', $item->qty_base);
             }
 
-            $deliveryOrder->update(['status' => DeliveryOrderModel::STATUS_SHIPPED]);
+            $deliveryOrder->update(['status' => DeliveryOrderModel::STATUS_CONFIRMED]);
             app(InventoryCostService::class)->recordDeliveryCogs($deliveryOrder);
             $salesOrder = SalesOrder::with('items')->lockForUpdate()->findOrFail($deliveryOrder->sales_order_id);
-            $this->refreshSalesOrderStatus($salesOrder);
+            $salesOrder->refreshShipmentStatus();
         });
 
         $this->showShipModal = false;
@@ -309,7 +309,7 @@ class DeliveryOrder extends Component
     {
         abort_unless(auth()->user()?->canCancelTransactions(), 403);
         $deliveryOrder = DeliveryOrderModel::findOrFail($id);
-        abort_unless(in_array($deliveryOrder->status, [DeliveryOrderModel::STATUS_DRAFT, DeliveryOrderModel::STATUS_SHIPPED], true), 422);
+        abort_unless(in_array($deliveryOrder->status, [DeliveryOrderModel::STATUS_DRAFT, DeliveryOrderModel::STATUS_CONFIRMED], true), 422);
         $this->cancelShipmentTargetId = $id;
         $this->showCancelShipmentModal = true;
     }
@@ -327,7 +327,7 @@ class DeliveryOrder extends Component
 
         DB::transaction(function () {
             $deliveryOrder = DeliveryOrderModel::with('items')->lockForUpdate()->findOrFail($this->cancelShipmentTargetId);
-            if (! in_array($deliveryOrder->status, [DeliveryOrderModel::STATUS_DRAFT, DeliveryOrderModel::STATUS_SHIPPED], true)) {
+            if (! in_array($deliveryOrder->status, [DeliveryOrderModel::STATUS_DRAFT, DeliveryOrderModel::STATUS_CONFIRMED], true)) {
                 throw ValidationException::withMessages(['shipment' => 'Surat Jalan yang sudah difakturkan atau dibatalkan tidak dapat dibatalkan.']);
             }
 
@@ -340,9 +340,9 @@ class DeliveryOrder extends Component
             }
 
             // Draf belum mengurangi stok, jadi tidak ada yang perlu dikembalikan.
-            $items = $deliveryOrder->status === DeliveryOrderModel::STATUS_SHIPPED ? $deliveryOrder->items : collect();
+            $items = $deliveryOrder->status === DeliveryOrderModel::STATUS_CONFIRMED ? $deliveryOrder->items : collect();
 
-            if ($deliveryOrder->status === DeliveryOrderModel::STATUS_SHIPPED) {
+            if ($deliveryOrder->status === DeliveryOrderModel::STATUS_CONFIRMED) {
                 app(InventoryCostService::class)->reverseDeliveryCogs($deliveryOrder);
             }
 
@@ -357,7 +357,7 @@ class DeliveryOrder extends Component
 
             $deliveryOrder->update(['status' => DeliveryOrderModel::STATUS_CANCELLED]);
             $salesOrder = SalesOrder::with('items')->lockForUpdate()->findOrFail($deliveryOrder->sales_order_id);
-            $this->refreshSalesOrderStatus($salesOrder);
+            $salesOrder->refreshShipmentStatus();
         });
 
         $this->showCancelShipmentModal = false;
@@ -396,7 +396,7 @@ class DeliveryOrder extends Component
             abort_unless($deliveryOrder->status === DeliveryOrderModel::STATUS_DRAFT, 422);
             $salesOrder = SalesOrder::with('items')->lockForUpdate()->findOrFail($deliveryOrder->sales_order_id);
             $deliveryOrder->delete();
-            $this->refreshSalesOrderStatus($salesOrder);
+            $salesOrder->refreshShipmentStatus();
         });
 
         $this->showDeleteModal = false;
@@ -413,24 +413,6 @@ class DeliveryOrder extends Component
                 ...DeliveryOrderModel::STOCK_STATUSES,
             ]))
             ->sum('qty_delivered');
-    }
-
-    private function refreshSalesOrderStatus(SalesOrder $salesOrder): void
-    {
-        $salesOrder->loadMissing('items');
-        $ordered = (int) $salesOrder->items->sum('qty');
-        $delivered = (int) DeliveryOrderItem::query()
-            ->whereIn('sales_order_item_id', $salesOrder->items->pluck('id'))
-            ->whereHas('deliveryOrder', fn (Builder $query) => $query->whereIn('status', DeliveryOrderModel::STOCK_STATUSES))
-            ->sum('qty_delivered');
-
-        $salesOrder->update([
-            'status' => match (true) {
-                $ordered > 0 && $delivered >= $ordered => 'completed',
-                $delivered > 0 => 'processing',
-                default => 'verified',
-            },
-        ]);
     }
 
     private function authorizeModule(): void
@@ -485,7 +467,7 @@ class DeliveryOrder extends Component
 
         return SalesOrder::query()
             ->with(['customer', 'preOrder', 'salesCanvas'])
-            ->whereIn('status', ['verified', 'processing'])
+            ->whereIn('status', SalesOrder::DELIVERABLE_STATUSES)
             ->whereHas('items')
             ->when(! auth()->user()?->isSuperAdmin(), fn (Builder $query) => $query->where(function (Builder $query) use ($currentSalesmanId) {
                 $query->where('created_by', Auth::id())

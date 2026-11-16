@@ -21,7 +21,9 @@
                 <option value="">Semua Status</option>
                 <option value="draft">Draf</option>
                 <option value="confirmed">Dikonfirmasi</option>
-                <option value="sales_order">Menjadi Sales Order</option>
+                <option value="paid">Paid</option>
+                <option value="ordered">Ordered</option>
+                <option value="cancelled">Dibatalkan</option>
             </select>
             <select wire:model.live="perPage"
                 class="w-full rounded-lg border border-gray-600 px-8 py-2.5 text-sm dark:bg-zinc-800 dark:text-white sm:w-auto">
@@ -107,19 +109,9 @@
                             @endif
                         </td>
                         <td class="px-4 py-3">
-                            @if ($preOrder->trashed())
-                                <span class="rounded-full bg-red-100 px-2.5 py-1 text-xs text-red-700">Terhapus</span>
-                            @elseif($preOrder->status === 'confirmed')
-                                <span
-                                    class="rounded-full bg-green-100 px-2.5 py-1 text-xs text-green-700">Dikonfirmasi</span>
-                            @elseif($preOrder->status === 'sales_order')
-                                <span class="rounded-full bg-blue-100 px-2.5 py-1 text-xs text-blue-700">Sales
-                                Order</span>
-                                @if ($preOrder->salesOrder)
-                                    <span class="mt-1 block font-mono text-xs text-gray-500">{{ $preOrder->salesOrder->order_no }}</span>
-                                @endif
-                            @else<span
-                                    class="rounded-full bg-yellow-100 px-2.5 py-1 text-xs text-yellow-700">Draf</span>
+                            <x-sales-status-badge :model="$preOrder" />
+                            @if (!$preOrder->trashed() && $preOrder->status === \App\Models\PreOrder::STATUS_ORDERED && $preOrder->salesOrder)
+                                <span class="mt-1 block font-mono text-xs text-gray-500">{{ $preOrder->salesOrder->order_no }}</span>
                             @endif
                         </td>
                         <td class="px-4 py-3">
@@ -173,7 +165,7 @@
                                             @endif
                                             <li><button wire:click="confirmConvert({{ $preOrder->id }})"
                                                     @click="open=false" @disabled(
-                                                        $preOrder->status !== 'confirmed' ||
+                                                        !in_array($preOrder->status, \App\Models\PreOrder::ORDERABLE_STATUSES, true) ||
                                                             $preOrder->dp_payment_status !== 'paid' ||
                                                             !auth()->user()?->canPerform('sales.transaction.salesPreOrder', 'convert'))
                                                     class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-blue-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-gray-600"><svg
@@ -183,6 +175,16 @@
                                                             stroke-width="2"
                                                             d="M7 7h11m0 0-4-4m4 4-4 4M17 17H6m0 0 4 4m-4-4 4-4" />
                                                     </svg>Jadikan Sales Order</button></li>
+                                            @if (auth()->user()?->canCancelTransactions())
+                                                <li><button wire:click="confirmCancelPreOrder({{ $preOrder->id }})"
+                                                        @click="open=false" @disabled(!in_array($preOrder->status, ['draft', 'confirmed', 'paid'], true) || $postedDp > 0)
+                                                        class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-red-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-gray-600"><svg
+                                                            class="h-5 w-5" fill="none" stroke="currentColor"
+                                                            viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round"
+                                                                stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                                        </svg>Batalkan</button></li>
+                                            @endif
                                         </ul>
                                         <div class="py-1"><button wire:click="confirmDelete({{ $preOrder->id }})"
                                                 @click="open=false" @disabled(
@@ -513,6 +515,13 @@
             </div>
         </div>
     @endif
+    @if ($showCancelModal)
+        <x-cancel-transaction-modal title="Batalkan Pesanan Awal?" confirm="cancelPreOrder" close="closeCancelPreOrder">
+            Pesanan Awal akan berstatus Dibatalkan dan tidak dapat dijadikan Sales Order atau menerima DP lagi. Pembatalan
+            hanya bisa dilakukan selama belum ada DP terposting dan belum masuk Sales Order.
+        </x-cancel-transaction-modal>
+    @endif
+
     @if ($showDeleteModal)
         <div class="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-4">
             <div class="w-full max-w-sm rounded-2xl bg-white p-6 dark:bg-zinc-800">

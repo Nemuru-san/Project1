@@ -290,7 +290,7 @@ it('bisa membuat faktur penjualan lanjutan untuk Surat Jalan kedua', function ()
     $salesOrder = SalesOrder::create([
         'order_no' => 'SO-001', 'date' => now()->toDateString(), 'customer_id' => $customer->id,
         'customer_address_id' => $address->id, 'subtotal' => 100000, 'grand_total' => 100000,
-        'dp_amount' => 10000, 'amount_due' => 90000, 'status' => 'processing', 'created_by' => $user->id,
+        'dp_amount' => 10000, 'amount_due' => 90000, 'status' => 'shipped', 'created_by' => $user->id,
     ]);
     $salesOrder->forceFill(['verified_at' => now()])->save();
     $salesOrderItem = $salesOrder->items()->create([
@@ -304,7 +304,7 @@ it('bisa membuat faktur penjualan lanjutan untuk Surat Jalan kedua', function ()
         $deliveryOrder = DeliveryOrder::create([
             'delivery_no' => $deliveryNo, 'delivery_date' => now()->toDateString(), 'sales_order_id' => $salesOrder->id,
             'customer_id' => $customer->id, 'customer_address_id' => $address->id,
-            'status' => DeliveryOrder::STATUS_SHIPPED, 'created_by' => $user->id,
+            'status' => DeliveryOrder::STATUS_CONFIRMED, 'created_by' => $user->id,
         ]);
         $deliveryOrder->items()->create([
             'sales_order_item_id' => $salesOrderItem->id, 'product_id' => $product->id, 'warehouse_id' => $warehouse->id,
@@ -365,7 +365,7 @@ it('mengembalikan Surat Jalan ke daftar tersedia saat fakturnya dihapus', functi
     $salesOrder = SalesOrder::create([
         'order_no' => 'SO-003', 'date' => now()->toDateString(), 'customer_id' => $customer->id,
         'customer_address_id' => $address->id, 'subtotal' => 100000, 'grand_total' => 100000,
-        'amount_due' => 100000, 'status' => 'processing', 'created_by' => $user->id,
+        'amount_due' => 100000, 'status' => 'shipped', 'created_by' => $user->id,
     ]);
     $salesOrder->forceFill(['verified_at' => now()])->save();
     $salesOrderItem = $salesOrder->items()->create([
@@ -376,7 +376,7 @@ it('mengembalikan Surat Jalan ke daftar tersedia saat fakturnya dihapus', functi
     $deliveryOrder = DeliveryOrder::create([
         'delivery_no' => 'SJ-003', 'delivery_date' => now()->toDateString(), 'sales_order_id' => $salesOrder->id,
         'customer_id' => $customer->id, 'customer_address_id' => $address->id,
-        'status' => DeliveryOrder::STATUS_SHIPPED, 'created_by' => $user->id,
+        'status' => DeliveryOrder::STATUS_CONFIRMED, 'created_by' => $user->id,
     ]);
     $deliveryOrder->items()->create([
         'sales_order_item_id' => $salesOrderItem->id, 'product_id' => $product->id, 'warehouse_id' => $warehouse->id,
@@ -425,7 +425,7 @@ it('menolak faktur penjualan kedua tanpa Surat Jalan', function () {
     $salesOrder = SalesOrder::create([
         'order_no' => 'SO-002', 'date' => now()->toDateString(), 'customer_id' => $customer->id,
         'customer_address_id' => $address->id, 'subtotal' => 100000, 'grand_total' => 100000,
-        'amount_due' => 100000, 'status' => 'verified', 'created_by' => $user->id,
+        'amount_due' => 100000, 'status' => 'confirmed', 'created_by' => $user->id,
     ]);
     $salesOrder->forceFill(['verified_at' => now()])->save();
     $salesOrder->items()->create([

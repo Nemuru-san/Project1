@@ -25,7 +25,7 @@ beforeEach(function () {
 
 function salesReportOrder($test, string $number, int $qty = 10): SalesOrder
 {
-    $order = SalesOrder::create(['order_no' => $number, 'date' => '2026-08-01', 'customer_id' => $test->customer->id, 'subtotal' => 100000, 'grand_total' => 100000, 'amount_due' => 100000, 'status' => 'verified', 'created_by' => $test->user->id]);
+    $order = SalesOrder::create(['order_no' => $number, 'date' => '2026-08-01', 'customer_id' => $test->customer->id, 'subtotal' => 100000, 'grand_total' => 100000, 'amount_due' => 100000, 'status' => 'confirmed', 'created_by' => $test->user->id]);
     $order->forceFill(['verified_at' => now(), 'verified_by' => $test->user->id])->save();
     $order->items()->create(['product_id' => $test->product->id, 'warehouse_id' => $test->warehouse->id, 'unit_id' => $test->unit->id, 'qty' => $qty, 'conversion' => 1, 'unit_price' => 10000, 'discount_amount' => 0, 'line_total' => $qty * 10000]);
 
@@ -43,12 +43,12 @@ function salesReportDelivery($test, SalesOrder $order, string $number, int $qty,
 
 it('shows only confirmed sales orders with quantities not yet shipped', function () {
     $partial = salesReportOrder($this, 'SO-REPORT-PARTIAL');
-    salesReportDelivery($this, $partial, 'SJ-REPORT-SHIPPED', 4, DeliveryOrder::STATUS_SHIPPED);
+    salesReportDelivery($this, $partial, 'SJ-REPORT-SHIPPED', 4, DeliveryOrder::STATUS_CONFIRMED);
     salesReportDelivery($this, $partial, 'SJ-REPORT-DRAFT', 3, DeliveryOrder::STATUS_DRAFT);
 
     $pending = salesReportOrder($this, 'SO-REPORT-PENDING', 5);
     $completed = salesReportOrder($this, 'SO-REPORT-COMPLETE', 3);
-    salesReportDelivery($this, $completed, 'SJ-REPORT-COMPLETE', 3, DeliveryOrder::STATUS_SHIPPED);
+    salesReportDelivery($this, $completed, 'SJ-REPORT-COMPLETE', 3, DeliveryOrder::STATUS_CONFIRMED);
 
     Livewire::test(UnfinishedSalesOrder::class)
         ->assertSee('SO-REPORT-PARTIAL')->assertSee('SO-REPORT-PENDING')->assertDontSee('SO-REPORT-COMPLETE')

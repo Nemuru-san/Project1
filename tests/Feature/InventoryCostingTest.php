@@ -73,7 +73,7 @@ it('posts cost of goods sold when a delivery order ships and reverses it when ca
     $order = SalesOrder::create([
         'order_no' => 'SO-HPP-1', 'date' => now()->toDateString(), 'customer_id' => $customer->id, 'customer_address_id' => $address->id,
         'subtotal' => 40000, 'discount_total' => 0, 'tax_amount' => 0, 'grand_total' => 40000, 'dp_amount' => 0, 'amount_due' => 40000,
-        'status' => 'verified', 'verified_at' => now(), 'created_by' => $this->user->id,
+        'status' => 'confirmed', 'verified_at' => now(), 'created_by' => $this->user->id,
     ]);
     $orderItem = $order->items()->create(['product_id' => $this->product->id, 'warehouse_id' => $this->warehouse->id, 'unit_id' => $this->unit->id, 'qty' => 4, 'conversion' => 1, 'unit_price' => 10000, 'discount_amount' => 0, 'line_total' => 40000]);
     $delivery = DeliveryOrder::create([

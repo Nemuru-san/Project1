@@ -69,7 +69,7 @@ class DirectSalesCheckoutService
             }
 
             $order->forceFill([
-                'status' => 'verified',
+                'status' => SalesOrder::STATUS_CONFIRMED,
                 'verified_at' => now(),
                 'verified_by' => $userId,
             ])->save();
@@ -81,7 +81,7 @@ class DirectSalesCheckoutService
                 'customer_id' => $order->customer_id,
                 'customer_address_id' => $order->customer_address_id,
                 'notes' => 'Dibuat otomatis dari checkout Penjualan Langsung.',
-                'status' => DeliveryOrder::STATUS_SHIPPED,
+                'status' => DeliveryOrder::STATUS_CONFIRMED,
                 'created_by' => $userId,
             ]);
 
@@ -150,7 +150,7 @@ class DirectSalesCheckoutService
                 ? $this->postPayment($invoice, $order, $bankAccount, $paidAmount, $paymentMethod, $userId)
                 : null;
 
-            $order->update(['status' => 'completed', 'amount_due' => $remaining]);
+            $order->update(['status' => SalesOrder::STATUS_SHIPPED, 'amount_due' => $remaining]);
 
             return compact('order', 'deliveryOrder', 'invoice', 'payment');
         });
@@ -194,6 +194,7 @@ class DirectSalesCheckoutService
         ]);
         $invoice->increment('paid_amount', $amount);
         $invoice->decrement('amount_due', $amount);
+        $invoice->refreshPaymentStatus();
 
         $journal = JournalEntry::create([
             'code' => $this->journalCode(),

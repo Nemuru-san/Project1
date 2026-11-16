@@ -61,21 +61,7 @@
                         <td class="whitespace-nowrap px-4 py-3 text-right font-medium">Rp
                             {{ number_format($order->amount_due, 0, ',', '.') }}</td>
                         <td class="px-4 py-3">
-                            @if ($order->trashed())
-                                <span class="rounded-full bg-red-100 px-2.5 py-1 text-xs text-red-700">Terhapus</span>
-                            @elseif($order->status === 'verified')
-                                <span
-                                    class="rounded-full bg-green-100 px-2.5 py-1 text-xs text-green-700">Dikonfirmasi</span>
-                            @elseif($order->status === 'processing')
-                                <span class="rounded-full bg-blue-100 px-2.5 py-1 text-xs text-blue-700">Diproses</span>
-                            @elseif($order->status === 'completed')
-                                <span
-                                class="rounded-full bg-emerald-100 px-2.5 py-1 text-xs text-emerald-700">Selesai</span>
-                            @elseif($order->status === 'cancelled')
-                                <span
-                                class="rounded-full bg-red-100 px-2.5 py-1 text-xs text-red-700">Dibatalkan</span>@else<span
-                                    class="rounded-full bg-yellow-100 px-2.5 py-1 text-xs text-yellow-700">Draf</span>
-                            @endif
+                            <x-sales-status-badge :model="$order" />
                         </td>
                         <td class="px-4 py-3">
                             <div class="inline-block" x-data="{ open: false, top: 0, left: 0, toggle(el) { const r = el.getBoundingClientRect();
@@ -107,7 +93,7 @@
                                                             stroke-width="2"
                                                             d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                                     </svg>Rincian</button></li>
-                                            @if($order->order_type === 'direct' && $order->status === 'completed' && $order->salesInvoice)
+                                            @if($order->order_type === 'direct' && $order->status === 'shipped' && $order->salesInvoice)
                                                 <li><a href="{{ route('sales.transaction.salesOrder.thermal-print', $order->id) }}" target="_blank" @click="open=false"
                                                     class="flex w-full cursor-pointer items-center gap-2 px-4 py-2 text-purple-600 hover:bg-purple-600 hover:text-white dark:text-purple-300">
                                                     <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -139,7 +125,7 @@
                                                                 d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
                                                         </svg>Checkout & Proses</button></li>
                                             @endif
-                                            @if (in_array($order->status, ['draft', 'verified'], true) && auth()->user()?->canCancelTransactions())
+                                            @if (in_array($order->status, ['draft', 'confirmed'], true) && auth()->user()?->canCancelTransactions())
                                                 <li><button type="button"
                                                         wire:click="confirmCancelOrder({{ $order->id }})"
                                                         @click="open=false"
@@ -282,13 +268,17 @@
                             <div><label
                                     class="mb-3 block text-base font-medium text-gray-900 dark:text-white">Customer</label><select
                                     wire:model.live="customerId"
-                                    class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 dark:border-gray-600 dark:bg-zinc-800 dark:text-white">
+                                    @disabled($sourceType === 'pre_order' && $preOrderId)
+                                    class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 focus:border-primary-500 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-70 dark:border-gray-600 dark:bg-zinc-800 dark:text-white">
                                     <option value="">-- Pilih Customer --</option>
                                     @foreach ($customers as $customer)
                                         <option value="{{ $customer->id }}">{{ $customer->code }} -
                                             {{ $customer->name }}</option>
                                     @endforeach
                                 </select>
+                                @if ($sourceType === 'pre_order' && $preOrderId)
+                                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Customer dan alamat pengiriman mengikuti Pre Order dan tidak dapat diubah.</p>
+                                @endif
                                 @error('customerId')
                                     <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
                                 @enderror
@@ -309,8 +299,8 @@
                             <div class="sm:col-span-2"><label
                                     class="mb-3 block text-base font-medium text-gray-900 dark:text-white">Alamat
                                     Pengiriman</label><select wire:model="customerAddressId"
-                                    @disabled(!$customerId)
-                                    class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 disabled:opacity-50 dark:border-gray-600 dark:bg-zinc-800 dark:text-white">
+                                    @disabled(!$customerId || ($sourceType === 'pre_order' && $preOrderId))
+                                    class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-2.5 text-sm text-gray-900 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-600 dark:bg-zinc-800 dark:text-white">
                                     <option value="">Tanpa alamat pengiriman</option>
                                     @foreach ($customerAddresses as $address)
                                         <option value="{{ $address->id }}">{{ $address->code }} -

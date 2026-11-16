@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\QzTrayController;
 use App\Http\Controllers\TransactionReportController;
 use App\Models\DeliveryOrder;
 use App\Models\GoodsReceive;
@@ -25,6 +26,10 @@ Route::get('/', function () {
 Route::middleware(['auth', 'verified', 'module'])->group(function () {
     Route::view('dashboard', 'dashboard')
         ->name('dashboard');
+
+    // Penandatanganan cetak QZ Tray (dipakai semua halaman print, bukan halaman modul).
+    Route::get('qz/certificate', [QzTrayController::class, 'certificate'])->name('qz.certificate');
+    Route::post('qz/sign', [QzTrayController::class, 'sign'])->name('qz.sign');
 
     // Laporan daftar transaksi (cetak / CSV), mengikuti izin halaman induknya.
     Route::get('purchases/transaction/purchase-order/report', [TransactionReportController::class, 'purchaseOrders'])
@@ -195,7 +200,7 @@ Route::middleware(['auth', 'verified', 'module'])->group(function () {
     Route::get('sales/transaction/salesOrder/{id}/thermal-print', function ($id) {
         $order = SalesOrder::forThermalPrint($id);
         abort_unless($order->isAccessibleBy(auth()->user()), 403);
-        abort_unless($order->status === 'completed' && $order->salesInvoice, 422);
+        abort_unless($order->status === SalesOrder::STATUS_SHIPPED && $order->salesInvoice, 422);
 
         return view('prints.direct-sale-receipt', compact('order') + ['autoPrint' => true]);
     })->name('sales.transaction.salesOrder.thermal-print');

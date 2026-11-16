@@ -17,7 +17,24 @@ class PreOrder extends Model
 
     public const STATUS_CONFIRMED = 'confirmed';
 
-    public const STATUS_SALES_ORDER = 'sales_order';
+    /** DP sudah dibayar (sebagian dari nilai pesanan). */
+    public const STATUS_PAID = 'paid';
+
+    /** Sudah masuk Pesanan Penjualan. */
+    public const STATUS_ORDERED = 'ordered';
+
+    public const STATUS_CANCELLED = 'cancelled';
+
+    public const STATUS_LABELS = [
+        self::STATUS_DRAFT => 'Draf',
+        self::STATUS_CONFIRMED => 'Dikonfirmasi',
+        self::STATUS_PAID => 'Paid',
+        self::STATUS_ORDERED => 'Ordered',
+        self::STATUS_CANCELLED => 'Dibatalkan',
+    ];
+
+    /** Status yang boleh diterbitkan Pesanan Penjualan / menerima DP. */
+    public const ORDERABLE_STATUSES = [self::STATUS_CONFIRMED, self::STATUS_PAID];
 
     public const DP_STATUS_UNPAID = 'unpaid';
 
@@ -65,6 +82,70 @@ class PreOrder extends Model
         return $this->status !== self::STATUS_DRAFT
             ? 'Pesanan Awal yang sudah dikonfirmasi tidak dapat diubah.'
             : 'Pesanan Awal sudah memiliki DP terposting sehingga tidak dapat diubah.';
+    }
+
+    /**
+     * Pesanan Awal bisa dibatalkan selama belum masuk SO dan belum ada DP terposting.
+     */
+    public function canBeCancelled(): bool
+    {
+        return in_array($this->status, [self::STATUS_DRAFT, self::STATUS_CONFIRMED, self::STATUS_PAID], true)
+            && ! $this->salesOrder()->exists()
+            && $this->posted_dp_amount <= 0;
+    }
+
+    public function cancelLockReason(): ?string
+    {
+        if ($this->canBeCancelled()) {
+            return null;
+        }
+
+        return match (true) {
+            $this->status === self::STATUS_CANCELLED => 'Pesanan Awal sudah dibatalkan.',
+            $this->status === self::STATUS_ORDERED || $this->salesOrder()->exists() => 'Pesanan Awal sudah masuk Pesanan Penjualan.',
+            default => 'Pesanan Awal sudah memiliki DP terposting. Batalkan pembayaran DP terlebih dahulu.',
+        };
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? (string) $this->status;
+    }
+
+    /**
+     * Sinkronkan status Dikonfirmasi <-> Paid dari DP terposting.
+     * Draf, Ordered, dan Dibatalkan tidak disentuh.
+     */
+    public function syncPaidStatus(): void
+    {
+        if (! in_array($this->status, self::ORDERABLE_STATUSES, true)) {
+            return;
+        }
+
+        $status = $this->freshPostedDpAmount() > 0 ? self::STATUS_PAID : self::STATUS_CONFIRMED;
+
+        if ($this->status !== $status) {
+            $this->update(['status' => $status]);
+        }
+    }
+
+    /**
+     * SO-nya dibatalkan: kembali ke Paid/Dikonfirmasi sesuai DP terposting.
+     */
+    public function releaseFromSalesOrder(): void
+    {
+        if ($this->status !== self::STATUS_ORDERED) {
+            return;
+        }
+
+        $this->update(['status' => $this->freshPostedDpAmount() > 0 ? self::STATUS_PAID : self::STATUS_CONFIRMED]);
+    }
+
+    private function freshPostedDpAmount(): int
+    {
+        return (int) $this->dpAllocations()
+            ->whereHas('payment', fn ($query) => $query->where('status', ArDpPayment::STATUS_POSTED))
+            ->sum('amount');
     }
 
     public function customer(): BelongsTo
@@ -136,6 +217,8 @@ class PreOrder extends Model
         if ($this->dp_payment_status !== $status) {
             $this->update(['dp_payment_status' => $status]);
         }
+
+        $this->syncPaidStatus();
 
         return $status;
     }

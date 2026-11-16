@@ -14,6 +14,26 @@ class SalesOrder extends Model
 {
     use LogsActivity, SoftDeletes;
 
+    public const STATUS_DRAFT = 'draft';
+
+    /** Sudah dikonfirmasi; boleh diterbitkan Surat Jalan. */
+    public const STATUS_CONFIRMED = 'confirmed';
+
+    /** Surat Jalan sudah terbit (terkirim sebagian atau seluruhnya). */
+    public const STATUS_SHIPPED = 'shipped';
+
+    public const STATUS_CANCELLED = 'cancelled';
+
+    public const STATUS_LABELS = [
+        self::STATUS_DRAFT => 'Draf',
+        self::STATUS_CONFIRMED => 'Dikonfirmasi',
+        self::STATUS_SHIPPED => 'Shipped',
+        self::STATUS_CANCELLED => 'Dibatalkan',
+    ];
+
+    /** Status yang masih boleh diterbitkan Surat Jalan (selama ada sisa kiriman). */
+    public const DELIVERABLE_STATUSES = [self::STATUS_CONFIRMED, self::STATUS_SHIPPED];
+
     protected $fillable = [
         'order_no', 'date', 'order_type', 'sales_canvas_id', 'pre_order_id', 'salesman_id', 'customer_id',
         'customer_address_id', 'is_taxed', 'tax_rate', 'subtotal',
@@ -89,7 +109,30 @@ class SalesOrder extends Model
      */
     public function isEditable(): bool
     {
-        return $this->status === 'draft';
+        return $this->status === self::STATUS_DRAFT;
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? (string) $this->status;
+    }
+
+    /**
+     * Hitung ulang status dari Surat Jalan: Shipped begitu ada Surat Jalan terkonfirmasi,
+     * kembali ke Dikonfirmasi bila semua Surat Jalannya dibatalkan.
+     */
+    public function refreshShipmentStatus(): void
+    {
+        if (! in_array($this->status, self::DELIVERABLE_STATUSES, true)) {
+            return;
+        }
+
+        $hasShipment = $this->deliveryOrders()->whereIn('status', DeliveryOrder::STOCK_STATUSES)->exists();
+        $status = $hasShipment ? self::STATUS_SHIPPED : self::STATUS_CONFIRMED;
+
+        if ($this->status !== $status) {
+            $this->update(['status' => $status]);
+        }
     }
 
     public function editLockReason(): ?string
@@ -105,7 +148,7 @@ class SalesOrder extends Model
      */
     public function canBeCancelled(): bool
     {
-        return in_array($this->status, ['draft', 'verified'], true)
+        return in_array($this->status, [self::STATUS_DRAFT, self::STATUS_CONFIRMED], true)
             && ! $this->deliveryOrders()->where('status', '!=', DeliveryOrder::STATUS_CANCELLED)->exists()
             && ! $this->salesInvoices()->exists();
     }
@@ -116,7 +159,7 @@ class SalesOrder extends Model
             return null;
         }
 
-        if ($this->status === 'cancelled') {
+        if ($this->status === self::STATUS_CANCELLED) {
             return 'Pesanan Penjualan sudah dibatalkan.';
         }
 

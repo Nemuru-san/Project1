@@ -24,7 +24,7 @@ class TransactionReportController extends Controller
         'Draft' => 'Draf', 'draft' => 'Draf', 'Approved' => 'Disetujui', 'Received' => 'Diterima',
         'Partially Received' => 'Diterima Sebagian', 'Partial Paid' => 'Dibayar Sebagian', 'Paid' => 'Lunas',
         'Unpaid' => 'Belum Lunas', 'Cancelled' => 'Dibatalkan', 'cancelled' => 'Dibatalkan', 'Posted' => 'Diposting',
-        'Confirmed' => 'Dikonfirmasi', 'verified' => 'Dikonfirmasi', 'processing' => 'Diproses', 'completed' => 'Selesai',
+        'Confirmed' => 'Dikonfirmasi', 'confirmed' => 'Dikonfirmasi', 'shipped' => 'Shipped',
     ];
 
     public function purchaseOrders(Request $request): Response

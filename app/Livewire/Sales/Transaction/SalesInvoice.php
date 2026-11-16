@@ -396,7 +396,7 @@ class SalesInvoice extends Component
                 ->exists();
 
             if ($deliveryOrders->count() !== count($deliveryOrderIds)
-                || $deliveryOrders->contains(fn (DeliveryOrder $deliveryOrder) => $deliveryOrder->status !== DeliveryOrder::STATUS_SHIPPED
+                || $deliveryOrders->contains(fn (DeliveryOrder $deliveryOrder) => $deliveryOrder->status !== DeliveryOrder::STATUS_CONFIRMED
                     || $deliveryOrder->sales_order_id !== $order->id
                     || $deliveryOrder->customer_id !== $order->customer_id)
                 || $alreadyUsed) {
@@ -451,11 +451,8 @@ class SalesInvoice extends Component
 
             $invoice->deliveryOrders()->sync($deliveryOrderIds);
 
-            // Surat Jalan yang sudah difakturkan berpindah status ke Invoiced.
-            DeliveryOrder::query()
-                ->whereIn('id', $deliveryOrderIds)
-                ->where('status', DeliveryOrder::STATUS_SHIPPED)
-                ->update(['status' => DeliveryOrder::STATUS_INVOICED]);
+            // Surat Jalan yang sudah difakturkan berpindah status ke Invoice / Partial Invoice.
+            $deliveryOrders->each->refreshInvoiceStatus();
 
             return $invoice;
         });
@@ -538,6 +535,9 @@ class SalesInvoice extends Component
                     $journal->lines()->create(['chart_of_account_id' => $taxOutId, 'debit' => 0, 'credit' => $invoice->tax_amount, 'description' => 'PPN keluaran']);
                 }
 
+                // DP yang menutup seluruh tagihan langsung membuat faktur Paid.
+                $invoice->refreshPaymentStatus();
+
                 // Fee perekrutan customer untuk salesman perekrut (hanya bila masih aktif).
                 app(SalesmanFeeService::class)->recordForInvoice($invoice->fresh(['customer']));
             });
@@ -592,12 +592,8 @@ class SalesInvoice extends Component
             $deliveryOrderIds = $invoice->deliveryOrders()->pluck('delivery_orders.id')->all();
             app(SalesmanFeeService::class)->removeForInvoice($invoice);
             $invoice->deliveryOrders()->detach();
-            DeliveryOrder::query()
-                ->whereIn('id', $deliveryOrderIds)
-                ->where('status', DeliveryOrder::STATUS_INVOICED)
-                ->update(['status' => DeliveryOrder::STATUS_SHIPPED]);
-
             $invoice->delete();
+            DeliveryOrder::whereIn('id', $deliveryOrderIds)->get()->each->refreshInvoiceStatus();
         });
         $this->showDeleteModal = false;
         $this->deleteTargetId = null;
@@ -661,13 +657,9 @@ class SalesInvoice extends Component
 
             $deliveryOrderIds = $invoice->deliveryOrders()->pluck('delivery_orders.id')->all();
             $invoice->deliveryOrders()->detach();
-            DeliveryOrder::query()
-                ->whereIn('id', $deliveryOrderIds)
-                ->where('status', DeliveryOrder::STATUS_INVOICED)
-                ->update(['status' => DeliveryOrder::STATUS_SHIPPED]);
-
             $invoice->update(['status' => SalesInvoiceModel::STATUS_CANCELLED]);
             $invoice->delete();
+            DeliveryOrder::whereIn('id', $deliveryOrderIds)->get()->each->refreshInvoiceStatus();
 
             return null;
         });
@@ -806,7 +798,7 @@ class SalesInvoice extends Component
                 // SO yang masih punya Surat Jalan belum ditagih (pengiriman bertahap),
                 // atau SO tanpa Surat Jalan terkirim yang belum pernah difakturkan.
                 $query->whereHas('deliveryOrders', fn (Builder $deliveryOrder) => $deliveryOrder
-                    ->where('status', DeliveryOrder::STATUS_SHIPPED)
+                    ->where('status', DeliveryOrder::STATUS_CONFIRMED)
                     ->whereDoesntHave('salesInvoices')
                 )->orWhere(fn (Builder $query) => $query
                     ->whereDoesntHave('deliveryOrders', fn (Builder $deliveryOrder) => $deliveryOrder->whereIn('status', DeliveryOrder::STOCK_STATUSES))

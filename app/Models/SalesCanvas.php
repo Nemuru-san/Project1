@@ -17,7 +17,17 @@ class SalesCanvas extends Model
 
     public const STATUS_CONFIRMED = 'confirmed';
 
-    public const STATUS_SALES_ORDER = 'sales_order';
+    /** Sudah masuk Pesanan Penjualan. */
+    public const STATUS_ORDERED = 'ordered';
+
+    public const STATUS_CANCELLED = 'cancelled';
+
+    public const STATUS_LABELS = [
+        self::STATUS_DRAFT => 'Draf',
+        self::STATUS_CONFIRMED => 'Dikonfirmasi',
+        self::STATUS_ORDERED => 'Ordered',
+        self::STATUS_CANCELLED => 'Dibatalkan',
+    ];
 
     protected $fillable = [
         'canvas_no',
@@ -62,6 +72,20 @@ class SalesCanvas extends Model
         return $this->isEditable()
             ? null
             : 'Penjualan Kanvas yang sudah dikonfirmasi tidak dapat diubah.';
+    }
+
+    /**
+     * Kanvas bisa dibatalkan selama masih Draf/Dikonfirmasi (belum masuk SO).
+     */
+    public function canBeCancelled(): bool
+    {
+        return in_array($this->status, [self::STATUS_DRAFT, self::STATUS_CONFIRMED], true)
+            && ! $this->salesOrder()->exists();
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? (string) $this->status;
     }
 
     public function salesman(): BelongsTo

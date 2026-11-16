@@ -89,13 +89,7 @@
                         <td class="px-4 py-3 text-right font-medium">Rp
                             {{ number_format($invoice->amount_due, 0, ',', '.') }}</td>
                         <td class="px-4 py-3">
-                            @if ($invoice->status === \App\Models\SalesInvoice::STATUS_CANCELLED)
-                                <span class="rounded-full bg-red-100 px-2.5 py-1 text-xs text-red-700">Dibatalkan</span>
-                            @elseif ($invoice->status === \App\Models\SalesInvoice::STATUS_CONFIRMED)
-                                <span
-                                class="rounded-full bg-green-100 px-2.5 py-1 text-xs text-green-700">Dikonfirmasi</span>@else<span
-                                    class="rounded-full bg-amber-100 px-2.5 py-1 text-xs text-amber-700">Draf</span>
-                            @endif
+                            <x-sales-status-badge :model="$invoice" />
                         </td>
                         <td class="px-4 py-3 text-center">
                             <div class="inline-block" x-data="{ open: false, top: 0, left: 0, toggle(el) { const r = el.getBoundingClientRect();
@@ -442,7 +436,7 @@
                         <div>
                             <dt class="text-gray-400">Status</dt>
                             <dd class="font-medium">
-                                {{ match ($selectedInvoice->status) { 'Confirmed' => 'Dikonfirmasi', 'Cancelled' => 'Dibatalkan', default => 'Draf' } }}</dd>
+                                {{ $selectedInvoice->statusLabel() }}</dd>
                         </div>
                         <div>
                             <dt class="text-gray-400">Total</dt>

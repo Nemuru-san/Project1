@@ -113,7 +113,7 @@
                                 <td class="py-2 pr-3 text-right">{{ number_format($invoice->grand_total, 0, ',', '.') }}</td>
                                 <td class="py-2 text-right {{ $invoice->amount_due > 0 ? 'text-red-600 dark:text-red-400' : '' }}">{{ number_format($invoice->amount_due, 0, ',', '.') }}</td>
                                 <td class="py-2 pl-3">
-                                    <span class="rounded-full px-2 py-0.5 text-xs {{ $invoice->status === \App\Models\SalesInvoice::STATUS_CONFIRMED ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' : 'bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-gray-300' }}">{{ $invoice->status === \App\Models\SalesInvoice::STATUS_CONFIRMED ? 'Terkonfirmasi' : 'Draf' }}</span>
+                                    <span class="rounded-full px-2 py-0.5 text-xs {{ $invoice->isPosted() ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' : 'bg-gray-100 text-gray-600 dark:bg-zinc-800 dark:text-gray-300' }}">{{ $invoice->statusLabel() }}</span>
                                 </td>
                             </tr>
                         @empty

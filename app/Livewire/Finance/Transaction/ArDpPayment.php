@@ -331,7 +331,7 @@ class ArDpPayment extends Component
                 $preOrders = PreOrder::whereIn('id', $payment->allocations->pluck('pre_order_id'))->lockForUpdate()->get()->keyBy('id');
                 foreach ($payment->allocations as $allocation) {
                     $preOrder = $preOrders->get($allocation->pre_order_id);
-                    if (! $preOrder || $preOrder->customer_id !== $payment->customer_id || $preOrder->status !== PreOrder::STATUS_CONFIRMED) {
+                    if (! $preOrder || $preOrder->customer_id !== $payment->customer_id || ! in_array($preOrder->status, PreOrder::ORDERABLE_STATUSES, true)) {
                         throw new \RuntimeException('Semua Pesanan Awal harus milik pelanggan yang dipilih dan berstatus Dikonfirmasi.');
                     }
 
@@ -461,7 +461,7 @@ class ArDpPayment extends Component
         }
 
         $converted = $payment->status === ArDpPaymentModel::STATUS_POSTED
-            && $payment->allocations->contains(fn ($allocation) => $allocation->preOrder?->status === PreOrder::STATUS_SALES_ORDER);
+            && $payment->allocations->contains(fn ($allocation) => $allocation->preOrder?->status === PreOrder::STATUS_ORDERED);
 
         return $converted
             ? 'DP tidak dapat dibatalkan karena Pesanan Awalnya sudah dijadikan Pesanan Penjualan. Batalkan Pesanan Penjualan terlebih dahulu.'
@@ -532,7 +532,7 @@ class ArDpPayment extends Component
             ->withSum([
                 'dpAllocations as posted_dp_amount' => fn ($query) => $query->whereHas('payment', fn ($payment) => $payment->where('status', ArDpPaymentModel::STATUS_POSTED)),
             ], 'amount')
-            ->where('status', PreOrder::STATUS_CONFIRMED)
+            ->whereIn('status', PreOrder::ORDERABLE_STATUSES)
             ->where('dp_payment_status', '!=', PreOrder::DP_STATUS_PAID)
             ->where('dp_amount', '>', 0);
     }

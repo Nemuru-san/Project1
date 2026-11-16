@@ -20,7 +20,7 @@ class ConvertPreOrderToSalesOrder
                 throw new RuntimeException('Pesanan Awal sudah pernah dikonversi.');
             }
 
-            if ($preOrder->status !== PreOrder::STATUS_CONFIRMED) {
+            if (! in_array($preOrder->status, PreOrder::ORDERABLE_STATUSES, true)) {
                 throw new RuntimeException('Pesanan Awal harus dikonfirmasi sebelum dijadikan Pesanan Penjualan.');
             }
 
@@ -60,7 +60,7 @@ class ConvertPreOrderToSalesOrder
                 ]));
             }
 
-            $preOrder->update(['status' => PreOrder::STATUS_SALES_ORDER]);
+            $preOrder->update(['status' => PreOrder::STATUS_ORDERED]);
 
             return $order;
         });

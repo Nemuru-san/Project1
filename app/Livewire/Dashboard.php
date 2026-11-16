@@ -40,7 +40,7 @@ class Dashboard extends Component
         ];
 
         if ($data['canSales']) {
-            $confirmed = SalesInvoice::query()->where('status', SalesInvoice::STATUS_CONFIRMED);
+            $confirmed = SalesInvoice::query()->whereIn('status', SalesInvoice::POSTED_STATUSES);
             $data['salesThisMonth'] = (int) (clone $confirmed)->whereDate('invoice_date', '>=', $monthStart)->whereDate('invoice_date', '<=', $today)->sum('grand_total');
             $data['salesLastMonth'] = (int) (clone $confirmed)->whereDate('invoice_date', '>=', $lastMonthStart)->whereDate('invoice_date', '<=', $lastMonthEnd)->sum('grand_total');
             $data['receivable'] = (int) (clone $confirmed)->sum('amount_due');
@@ -70,7 +70,7 @@ class Dashboard extends Component
         // Daftar hal yang menunggu tindakan.
         $data['pending'] = collect([
             $data['canSalesOrder'] ? ['label' => 'Pesanan Penjualan draf menunggu konfirmasi', 'count' => SalesOrder::query()->where('status', 'draft')->count(), 'route' => 'sales.transaction.salesOrder'] : null,
-            $data['canDelivery'] ? ['label' => 'Surat Jalan terkirim belum difakturkan', 'count' => DeliveryOrder::query()->where('status', DeliveryOrder::STATUS_SHIPPED)->count(), 'route' => 'sales.transaction.deliveryOrder'] : null,
+            $data['canDelivery'] ? ['label' => 'Surat Jalan terkirim belum difakturkan', 'count' => DeliveryOrder::query()->where('status', DeliveryOrder::STATUS_CONFIRMED)->count(), 'route' => 'sales.transaction.deliveryOrder'] : null,
             $data['canSales'] ? ['label' => 'Faktur Penjualan lewat jatuh tempo', 'count' => $data['overdueInvoices'], 'route' => 'sales.report.invoice-outstanding'] : null,
             $data['canPurchaseOrder'] ? ['label' => 'Pesanan Pembelian belum diterima penuh', 'count' => PurchaseOrder::query()->whereIn('status', [PurchaseOrder::STATUS_APPROVED, PurchaseOrder::STATUS_PARTIALLY_RECEIVED])->count(), 'route' => 'purchases.report.unfinished-purchase-order'] : null,
             $data['canPurchase'] ? ['label' => 'Faktur Pembelian lewat jatuh tempo', 'count' => $data['overduePurchase'], 'route' => 'purchases.report.unfinished-purchase-invoice'] : null,
@@ -89,7 +89,7 @@ class Dashboard extends Component
         $from = now()->subMonthsNoOverflow(5)->startOfMonth();
         // Dikelompokkan di PHP agar tidak bergantung fungsi tanggal spesifik MySQL/SQLite.
         $totals = SalesInvoice::query()
-            ->where('status', SalesInvoice::STATUS_CONFIRMED)
+            ->whereIn('status', SalesInvoice::POSTED_STATUSES)
             ->whereDate('invoice_date', '>=', $from->toDateString())
             ->get(['invoice_date', 'grand_total'])
             ->groupBy(fn (SalesInvoice $invoice) => $invoice->invoice_date->format('Y-m'))
@@ -106,7 +106,7 @@ class Dashboard extends Component
         return SalesInvoiceItem::query()
             ->join('sales_invoices', 'sales_invoices.id', '=', 'sales_invoice_items.sales_invoice_id')
             ->join('products', 'products.id', '=', 'sales_invoice_items.product_id')
-            ->where('sales_invoices.status', SalesInvoice::STATUS_CONFIRMED)
+            ->whereIn('sales_invoices.status', SalesInvoice::POSTED_STATUSES)
             ->whereDate('sales_invoices.invoice_date', '>=', $from)->whereDate('sales_invoices.invoice_date', '<=', $to)
             ->groupBy('products.id', 'products.name')
             ->orderByDesc('total')

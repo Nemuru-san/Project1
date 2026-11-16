@@ -39,13 +39,13 @@ function deliveryOrderFixture(): array
     $preOrder = PreOrder::create([
         'pre_order_no' => 'PA-SJ-001', 'date' => '2026-08-12', 'customer_id' => $customer->id,
         'customer_address_id' => $address->id, 'grand_total' => 100000, 'dp_amount' => 10000,
-        'dp_payment_status' => PreOrder::DP_STATUS_PAID, 'status' => PreOrder::STATUS_SALES_ORDER,
+        'dp_payment_status' => PreOrder::DP_STATUS_PAID, 'status' => PreOrder::STATUS_ORDERED,
         'created_by' => $user->id,
     ]);
     $salesOrder = SalesOrder::create([
         'order_no' => 'SO-PA-SJ-001', 'date' => '2026-08-12', 'pre_order_id' => $preOrder->id,
         'customer_id' => $customer->id, 'customer_address_id' => $address->id,
-        'grand_total' => 100000, 'amount_due' => 90000, 'status' => 'verified', 'created_by' => $user->id,
+        'grand_total' => 100000, 'amount_due' => 90000, 'status' => 'confirmed', 'created_by' => $user->id,
     ]);
     $salesOrderItem = $salesOrder->items()->create([
         'product_id' => $product->id, 'warehouse_id' => $warehouse->id, 'unit_id' => $unit->id,
@@ -75,7 +75,7 @@ it('creates draft delivery orders and only updates stock and sales order after s
         ->assertDispatched('toast', type: 'success');
 
     $firstDelivery = DeliveryOrder::firstOrFail();
-    expect($data['salesOrder']->fresh()->status)->toBe('verified')
+    expect($data['salesOrder']->fresh()->status)->toBe('confirmed')
         ->and($data['stockBalance']->fresh()->quantity)->toBe(10)
         ->and($firstDelivery->status)->toBe(DeliveryOrder::STATUS_DRAFT)
         ->and($firstDelivery->items->first()->qty_outstanding)->toBe(4);
@@ -86,9 +86,9 @@ it('creates draft delivery orders and only updates stock and sales order after s
         ->assertHasNoErrors()
         ->assertDispatched('toast', type: 'success');
 
-    expect($data['salesOrder']->fresh()->status)->toBe('processing')
+    expect($data['salesOrder']->fresh()->status)->toBe('shipped')
         ->and($data['stockBalance']->fresh()->quantity)->toBe(4)
-        ->and($firstDelivery->fresh()->status)->toBe(DeliveryOrder::STATUS_SHIPPED);
+        ->and($firstDelivery->fresh()->status)->toBe(DeliveryOrder::STATUS_CONFIRMED);
 
     $movement = app(StockMovementService::class)
         ->movements($data['product']->id, $data['warehouse']->id)
@@ -111,7 +111,7 @@ it('creates draft delivery orders and only updates stock and sales order after s
         ->assertHasNoErrors();
 
     $secondDelivery = DeliveryOrder::latest('id')->firstOrFail();
-    expect($data['salesOrder']->fresh()->status)->toBe('processing')
+    expect($data['salesOrder']->fresh()->status)->toBe('shipped')
         ->and($secondDelivery->status)->toBe(DeliveryOrder::STATUS_DRAFT);
 
     Livewire::test(DeliveryOrderComponent::class)
@@ -120,7 +120,7 @@ it('creates draft delivery orders and only updates stock and sales order after s
         ->assertHasNoErrors();
 
     expect($data['salesOrder']->fresh()->deliveryOrders)->toHaveCount(2)
-        ->and($data['salesOrder']->fresh()->status)->toBe('completed')
+        ->and($data['salesOrder']->fresh()->status)->toBe('shipped')
         ->and($data['stockBalance']->fresh()->quantity)->toBe(0);
 });
 it('rejects a delivery quantity greater than the remaining sales order quantity', function () {
@@ -156,7 +156,7 @@ it('rejects shipment confirmation when warehouse stock is insufficient', functio
 
     expect($deliveryOrder->fresh()->status)->toBe(DeliveryOrder::STATUS_DRAFT)
         ->and($data['stockBalance']->fresh()->quantity)->toBe(5)
-        ->and($data['salesOrder']->fresh()->status)->toBe('verified');
+        ->and($data['salesOrder']->fresh()->status)->toBe('confirmed');
 });
 
 it('allows a super admin to cancel shipment and restore warehouse stock', function () {
@@ -185,7 +185,7 @@ it('allows a super admin to cancel shipment and restore warehouse stock', functi
 
     expect($deliveryOrder->fresh()->status)->toBe(DeliveryOrder::STATUS_CANCELLED)
         ->and($data['stockBalance']->fresh()->quantity)->toBe(10)
-        ->and($data['salesOrder']->fresh()->status)->toBe('verified');
+        ->and($data['salesOrder']->fresh()->status)->toBe('confirmed');
 });
 it('renders the Indonesian delivery order page and printable pre order reference', function () {
     $data = deliveryOrderFixture();
