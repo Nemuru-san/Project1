@@ -126,6 +126,10 @@
         <div><span>Subtotal</span><b>Rp {{ number_format($invoice->subtotal, 0, ',', '.') }}</b></div>
         <div><span>PPN</span><b>Rp {{ number_format($invoice->tax_amount, 0, ',', '.') }}</b></div>
         <div><span>Total Kredit</span><b>Rp {{ number_format($invoice->grand_total, 0, ',', '.') }}</b></div>
+        @if ($invoice->refund_amount > 0)
+            <div><span>Mengurangi Piutang</span><span>Rp {{ number_format($invoice->receivableAmount(), 0, ',', '.') }}</span></div>
+            <div><span>Refund Tunai</span><b>Rp {{ number_format($invoice->refund_amount, 0, ',', '.') }}</b></div>
+        @endif
     </div>
     @include('prints.partials.qz-tray-script')
 </body>

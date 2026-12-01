@@ -1,0 +1,13 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "laravel",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["-S", "127.0.0.1:8130", "-t", ".", "../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"],
+      "cwd": "public",
+      "port": 8130,
+      "autoPort": false
+    }
+  ]
+}

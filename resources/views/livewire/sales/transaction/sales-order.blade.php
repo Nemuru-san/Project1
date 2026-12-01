@@ -199,6 +199,7 @@
                 </div>
 
                 <form wire:submit="save" x-on:scan-focus.window="$nextTick(() => $refs.scanInput?.focus())"
+                    x-on:scroll-to-error.window="setTimeout(() => $el.querySelector('p.text-red-500')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50)"
                     x-on:keydown.enter="if ($event.target.tagName === 'INPUT') $event.preventDefault()"
                     class="flex min-h-0 flex-1 flex-col">
                     <div class="min-h-0 flex-1 touch-pan-y overflow-y-auto px-8 py-6"
@@ -437,6 +438,7 @@
                                                     <td class="border border-gray-300 px-4 py-3 dark:border-zinc-600">
                                                         <input type="text" inputmode="numeric" autocomplete="off"
                                                             x-data="{ display: '{{ number_format($item[$field] ?? 0, 0, ',', '.') }}' }" x-model="display"
+                                                            x-effect="display = Number($wire.items[{{ $index }}]?.{{ $field }} ?? 0).toLocaleString('id-ID')"
                                                             @input="let raw=display.replace(/\./g,'').replace(/\D/g,''); display=raw===''?'':Number(raw).toLocaleString('id-ID'); $wire.set('items.{{ $index }}.{{ $field }}',raw===''?0:Number(raw));"
                                                             class="{{ $width }} rounded-lg border border-gray-300 bg-gray-50 p-2 text-xs dark:border-gray-600 dark:bg-zinc-800 dark:text-white">
                                                         @error("items.$index.$field")

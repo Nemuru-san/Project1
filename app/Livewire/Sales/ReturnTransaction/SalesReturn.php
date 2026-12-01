@@ -231,7 +231,7 @@ class SalesReturn extends Component
         $prefix = 'SR/'.now()->format('ym').'/';
         $last = SalesReturnModel::withTrashed()->where('return_no', 'like', $prefix.'%')->orderByDesc('id')->value('return_no');
 
-        return $prefix.str_pad($last ? (int) str($last)->afterLast('/') + 1 : 1, 4, '0', STR_PAD_LEFT);
+        return $prefix.str_pad($last ? str($last)->afterLast('/')->toInteger() + 1 : 1, 4, '0', STR_PAD_LEFT);
     }
 
     private function resetForm(): void

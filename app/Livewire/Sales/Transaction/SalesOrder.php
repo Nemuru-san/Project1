@@ -562,6 +562,17 @@ class SalesOrder extends Component
         $this->dispatch('toast', message: "Checkout berhasil. Faktur {$this->receiptInvoiceNo}, sisa tagihan Rp ".number_format($this->receiptRemaining, 0, ',', '.'), type: 'success');
     }
 
+    /**
+     * Saat validasi gagal, minta form menggulir ke pesan error pertama
+     * (error pembayaran letaknya jauh di bawah tombol Checkout).
+     */
+    public function exception($e, $stopPropagation): void
+    {
+        if ($e instanceof ValidationException) {
+            $this->dispatch('scroll-to-error');
+        }
+    }
+
     public function closeReceipt(): void
     {
         $this->reset(['receiptOrderId', 'receiptInvoiceNo', 'receiptRemaining']);
@@ -578,6 +589,9 @@ class SalesOrder extends Component
             'paymentMethod' => ['required', Rule::in(['Tunai', 'Transfer', 'Giro'])],
             'bankAccountId' => ['nullable', 'required_unless:paymentMode,credit', 'integer', Rule::exists('bank_accounts', 'id')->where(fn ($query) => $query->where('is_active', true)->whereNull('deleted_at'))],
             'paidAmount' => ['required', 'integer', 'min:0'],
+        ], [
+            'bankAccountId.required_unless' => 'Akun Kas / Bank wajib dipilih untuk pembayaran Lunas atau Bayar Sebagian.',
+            'bankAccountId.exists' => 'Akun Kas / Bank tidak aktif atau tidak ditemukan.',
         ]);
 
         $paidAmount = match ($this->paymentMode) {

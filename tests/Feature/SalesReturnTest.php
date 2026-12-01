@@ -2,6 +2,7 @@
 
 use App\Livewire\Sales\ReturnTransaction\SalesReturn as SalesReturnComponent;
 use App\Livewire\Sales\ReturnTransaction\SalesReturnInvoice as ReturnInvoiceComponent;
+use App\Models\BankAccount;
 use App\Models\ChartOfAccount;
 use App\Models\Customer;
 use App\Models\DeliveryOrder;
@@ -58,6 +59,21 @@ it('creates a sales return draft and only restores stock after confirmation', fu
         ->and($data['stock']->fresh()->quantity)->toBe(3);
 });
 
+it('numbers a second sales return in the same month without crashing', function () {
+    $data = salesReturnFixture(['sales.return.sales-return', 'sales.return.sales-return.confirm']);
+
+    foreach ([1, 2] as $qty) {
+        Livewire::test(SalesReturnComponent::class)
+            ->call('openCreate')->set('deliveryOrderId', $data['delivery']->id)
+            ->set('items.0.qty', $qty)->set('items.0.reason', 'Barang rusak')
+            ->call('save')->assertHasNoErrors();
+    }
+
+    $numbers = SalesReturn::orderBy('id')->pluck('return_no');
+    expect($numbers)->toHaveCount(2)
+        ->and((int) str($numbers[1])->afterLast('/')->toString())->toBe((int) str($numbers[0])->afterLast('/')->toString() + 1);
+});
+
 it('posts a sales return invoice and reduces receivable with a balanced journal', function () {
     $data = salesReturnFixture(['sales.return.sales-return-invoice', 'sales.return.sales-return-invoice.post']);
     $return = SalesReturn::create(['return_no' => 'SR/TEST/0001', 'return_date' => today(), 'customer_id' => $data['customer']->id, 'delivery_order_id' => $data['delivery']->id, 'sales_order_id' => $data['order']->id, 'status' => SalesReturn::STATUS_CONFIRMED, 'confirmed_at' => now(), 'confirmed_by' => $data['user']->id, 'created_by' => $data['user']->id]);
@@ -82,6 +98,50 @@ it('posts a sales return invoice and reduces receivable with a balanced journal'
         ->and($salesInvoice->fresh()->amount_due)->toBe(77700)
         ->and((int) $journal->lines->sum('debit'))->toBe(33300)
         ->and((int) $journal->lines->sum('credit'))->toBe(33300);
+});
+
+it('refunds cash for the part of a sales return above the remaining receivable and reverses it on cancel', function () {
+    $data = salesReturnFixture(['sales.return.sales-return-invoice', 'sales.return.sales-return-invoice.post']);
+    $data['user']->role->update(['name' => 'Super Admin']);
+    $return = SalesReturn::create(['return_no' => 'SR/TEST/0002', 'return_date' => today(), 'customer_id' => $data['customer']->id, 'delivery_order_id' => $data['delivery']->id, 'sales_order_id' => $data['order']->id, 'status' => SalesReturn::STATUS_CONFIRMED, 'confirmed_at' => now(), 'confirmed_by' => $data['user']->id, 'created_by' => $data['user']->id]);
+    $return->items()->create(['delivery_order_item_id' => $data['deliveryItem']->id, 'sales_order_item_id' => $data['orderItem']->id, 'product_id' => $data['product']->id, 'warehouse_id' => $data['warehouse']->id, 'unit_id' => $data['unit']->id, 'conversion' => 1, 'qty' => 3, 'qty_base' => 3, 'unit_price' => 10000, 'subtotal' => 30000, 'reason' => 'Rusak']);
+    // Faktur Rp 100.000 tanpa PPN, sudah dibayar Rp 90.000: sisa piutang Rp 10.000.
+    $salesInvoice = SalesInvoice::create(['invoice_no' => 'SINV-RET-002', 'invoice_date' => today(), 'sales_order_id' => $data['order']->id, 'customer_id' => $data['customer']->id, 'subtotal' => 100000, 'discount_total' => 0, 'tax_amount' => 0, 'grand_total' => 100000, 'dp_amount' => 0, 'paid_amount' => 90000, 'amount_due' => 10000, 'status' => SalesInvoice::STATUS_PARTIAL_PAID, 'confirmed_at' => now(), 'confirmed_by' => $data['user']->id, 'created_by' => $data['user']->id]);
+    foreach ([['1300', 'Piutang Usaha', 'Asset', 'Debit'], ['4100', 'Pendapatan', 'Revenue', 'Credit'], ['1110', 'Kas', 'Asset', 'Debit']] as [$code, $name, $type, $normal]) {
+        ChartOfAccount::create(['code' => $code, 'name' => $name, 'type' => $type, 'normal_balance' => $normal, 'is_active' => true, 'is_postable' => true]);
+    }
+    $cash = BankAccount::create(['name' => 'Kas Toko', 'account_type' => 'cash', 'chart_of_account_id' => ChartOfAccount::where('code', '1110')->value('id'), 'is_active' => true]);
+
+    // Rp 30.000 retur: Rp 10.000 mengurangi piutang, Rp 20.000 dikembalikan tunai.
+    Livewire::test(ReturnInvoiceComponent::class)
+        ->call('openCreate')->set('salesReturnId', $return->id)
+        ->assertSet('refundAmount', 20000)
+        ->call('save')->assertHasErrors('refundBankAccountId')
+        ->set('refundBankAccountId', $cash->id)
+        ->call('save')->assertHasNoErrors();
+
+    $returnInvoice = SalesReturnInvoice::firstOrFail();
+    expect($returnInvoice->refund_amount)->toBe(20000);
+
+    Livewire::test(ReturnInvoiceComponent::class)
+        ->call('confirmPost', $returnInvoice->id)->assertSet('postRefundAmount', 20000)
+        ->call('post')->assertHasNoErrors();
+
+    $journal = JournalEntry::with('lines')->where('source_type', JournalEntry::SOURCE_SALES_RETURN_INVOICE)->firstOrFail();
+    $creditOf = fn (string $code) => (int) $journal->lines->firstWhere('chart_of_account_id', ChartOfAccount::where('code', $code)->value('id'))?->credit;
+    expect($returnInvoice->fresh()->status)->toBe(SalesReturnInvoice::STATUS_POSTED)
+        ->and($salesInvoice->fresh()->amount_due)->toBe(0)
+        ->and($salesInvoice->fresh()->status)->toBe(SalesInvoice::STATUS_PAID)
+        ->and((int) $journal->lines->sum('debit'))->toBe(30000)
+        ->and((int) $journal->lines->sum('credit'))->toBe(30000)
+        ->and($creditOf('1300'))->toBe(10000)
+        ->and($creditOf('1110'))->toBe(20000);
+
+    Livewire::test(ReturnInvoiceComponent::class)
+        ->call('confirmCancel', $returnInvoice->id)->call('cancelInvoice')->assertHasNoErrors();
+
+    expect($salesInvoice->fresh()->amount_due)->toBe(10000)
+        ->and($journal->fresh()->status)->toBe(JournalEntry::STATUS_CANCELLED);
 });
 
 it('exposes both authenticated sales return pages', function () {

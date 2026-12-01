@@ -124,7 +124,7 @@
                             @enderror
                         </div>
                         <div><label class="mb-1 block text-sm">Faktur Penjualan</label><select
-                                wire:model="salesInvoiceId"
+                                wire:model.live="salesInvoiceId"
                                 class="w-full rounded-lg border px-3 py-2.5 dark:bg-zinc-800">
                                 <option value="">Pilih Faktur</option>
                                 @foreach ($salesInvoices as $pi)
@@ -144,7 +144,30 @@
                                 {{ number_format($taxAmount, 0, ',', '.') }}</strong></div>
                         <div class="mt-3 flex justify-between border-t pt-3 text-base"><span>Total
                                 Kredit</span><strong>Rp {{ number_format($grandTotal, 0, ',', '.') }}</strong></div>
+                        @if ($refundAmount > 0)
+                            <div class="mt-2 flex justify-between text-sm"><span>Mengurangi sisa piutang</span><span>Rp
+                                    {{ number_format($grandTotal - $refundAmount, 0, ',', '.') }}</span></div>
+                            <div class="mt-1 flex justify-between text-sm font-semibold text-amber-700 dark:text-amber-300">
+                                <span>Refund tunai ke pelanggan</span><span>Rp
+                                    {{ number_format($refundAmount, 0, ',', '.') }}</span></div>
+                        @endif
                     </div>
+                    @if ($refundAmount > 0)
+                        <div>
+                            <p class="mb-2 text-sm text-amber-700 dark:text-amber-300">Faktur penjualan ini sudah dibayar,
+                                jadi kelebihan nilai retur dikembalikan tunai ke pelanggan.</p>
+                            <label class="mb-1 block text-sm">Refund dari Kas / Bank</label>
+                            <select wire:model="refundBankAccountId" class="w-full rounded-lg border px-3 py-2.5 dark:bg-zinc-800">
+                                <option value="">-- Pilih Rekening --</option>
+                                @foreach ($bankAccounts as $account)
+                                    <option value="{{ $account->id }}">{{ $account->display_label }}</option>
+                                @endforeach
+                            </select>
+                            @error('refundBankAccountId')
+                                <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
                     <div><label class="mb-1 block text-sm">Catatan</label>
                         <textarea wire:model="notes" rows="3" class="w-full rounded-lg border px-3 py-2 dark:bg-zinc-800"></textarea>
                     </div>
@@ -208,6 +231,15 @@
                                 {{ number_format($selectedInvoice->tax_amount, 0, ',', '.') }}</span></div>
                         <div class="flex justify-between border-t pt-2 font-bold"><span>Total Kredit</span><span>Rp
                                 {{ number_format($selectedInvoice->grand_total, 0, ',', '.') }}</span></div>
+                        @if ($selectedInvoice->refund_amount > 0)
+                            <div class="flex justify-between"><span>Mengurangi piutang</span><span>Rp
+                                    {{ number_format($selectedInvoice->receivableAmount(), 0, ',', '.') }}</span></div>
+                            <div class="flex justify-between font-semibold text-amber-700 dark:text-amber-300">
+                                <span>Refund tunai</span><span>Rp
+                                    {{ number_format($selectedInvoice->refund_amount, 0, ',', '.') }}</span></div>
+                            <div class="text-right text-xs text-gray-400">dari
+                                {{ $selectedInvoice->refundBankAccount?->display_label ?? '-' }}</div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -226,7 +258,23 @@
                 <h3 class="text-lg font-semibold">Posting Faktur Retur?</h3>
                 <p class="mt-2 text-sm text-gray-500">Sisa piutang pelanggan akan dikurangi dan jurnal pembalik dibuat.
                     Dokumen tidak dapat diedit setelah diposting.</p>
-                <div class="mt-5 flex justify-end gap-2"><button wire:click="$set('showPostModal',false)"
+                @if ($postRefundAmount > 0)
+                    <div class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+                        Faktur penjualan sudah dibayar. Kembalikan uang tunai ke pelanggan sebesar
+                        <strong>Rp {{ number_format($postRefundAmount, 0, ',', '.') }}</strong>.
+                    </div>
+                    <label class="mt-3 mb-1 block text-sm">Refund dari Kas / Bank</label>
+                    <select wire:model="refundBankAccountId" class="w-full rounded-lg border px-3 py-2.5 dark:bg-zinc-800">
+                        <option value="">-- Pilih Rekening --</option>
+                        @foreach ($bankAccounts as $account)
+                            <option value="{{ $account->id }}">{{ $account->display_label }}</option>
+                        @endforeach
+                    </select>
+                    @error('postRefundBankAccountId')
+                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                    @enderror
+                @endif
+                <div class="mt-5 flex justify-end gap-2"><button wire:click="closePost"
                         class="cursor-pointer rounded-lg border px-4 py-2">Batal</button><button wire:click="post"
                         class="cursor-pointer rounded-lg bg-green-600 px-4 py-2 text-white">Ya, Posting</button></div>
             </div>

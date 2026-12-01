@@ -18,9 +18,20 @@ class SalesReturnInvoice extends Model
     // Faktur retur batal: status ini + soft delete, sehingga returnya bisa difakturkan ulang.
     public const STATUS_CANCELLED = 'Cancelled';
 
-    protected $fillable = ['credit_note_no', 'customer_reference_no', 'invoice_date', 'sales_return_id', 'sales_invoice_id', 'customer_id', 'subtotal', 'tax_amount', 'grand_total', 'status', 'notes', 'posted_at', 'posted_by', 'created_by'];
+    protected $fillable = ['credit_note_no', 'customer_reference_no', 'invoice_date', 'sales_return_id', 'sales_invoice_id', 'customer_id', 'subtotal', 'tax_amount', 'grand_total', 'refund_amount', 'refund_bank_account_id', 'status', 'notes', 'posted_at', 'posted_by', 'created_by'];
 
-    protected $casts = ['invoice_date' => 'date', 'subtotal' => 'integer', 'tax_amount' => 'integer', 'grand_total' => 'integer', 'posted_at' => 'datetime'];
+    protected $casts = ['invoice_date' => 'date', 'subtotal' => 'integer', 'tax_amount' => 'integer', 'grand_total' => 'integer', 'refund_amount' => 'integer', 'posted_at' => 'datetime'];
+
+    /** Bagian nilai retur yang dipakai mengurangi piutang (sisanya direfund tunai). */
+    public function receivableAmount(): int
+    {
+        return max(0, (int) $this->grand_total - (int) $this->refund_amount);
+    }
+
+    public function refundBankAccount(): BelongsTo
+    {
+        return $this->belongsTo(BankAccount::class, 'refund_bank_account_id')->withTrashed();
+    }
 
     public function salesReturn(): BelongsTo
     {
